@@ -1,0 +1,30 @@
+import { P } from './_p.mjs'
+P('app/api/social/route.ts', [
+["import { NextResponse } from 'next/server'",
+"import { NextResponse } from 'next/server'\nimport { requireTg } from '@/lib/chaos/tg-auth'"],
+["removedIds: string[]\nprivacy", "removedIds: string[]\nfriends: string[]\nprivacy"],
+["({ incoming: [], acceptedFriends: [], removedIds: [], privacy: 'everyone', unreadFrom: [] })",
+"({ incoming: [], acceptedFriends: [], removedIds: [], friends: [], privacy: 'everyone', unreadFrom: [] })"],
+["if (!myId) return NextResponse.json({ ok: false }, { status: 400 })",
+"if (!myId) return NextResponse.json({ ok: false }, { status: 400 })\nconst guard = await requireTg(req, myId)\nif (guard) return guard"],
+["const myBox = await kvGet<SocialBox>(`social:${myId}`, emptyBox())",
+"const myBox = await kvGet<SocialBox>(`social:${myId}`, emptyBox())\nmyBox.friends ??= []"],
+["const targetBox = await kvGet<SocialBox>(`social:${targetId}`, emptyBox())",
+"const targetBox = await kvGet<SocialBox>(`social:${targetId}`, emptyBox())\ntargetBox.friends ??= []"],
+["\nmyBox.removedIds = myBox.removedIds.filter((x) => x !== targetId)\n",
+"\nmyBox.removedIds = myBox.removedIds.filter((x) => x !== targetId)\nif (!myBox.friends.includes(targetId)) myBox.friends.push(targetId)\n"],
+["\ntargetBox.removedIds = targetBox.removedIds.filter((x) => x !== myId)\n",
+"\ntargetBox.removedIds = targetBox.removedIds.filter((x) => x !== myId)\nif (!targetBox.friends.includes(myId)) targetBox.friends.push(myId)\n"],
+["myBox.acceptedFriends = myBox.acceptedFriends.filter((f) => f.id !== targetId)",
+"myBox.acceptedFriends = myBox.acceptedFriends.filter((f) => f.id !== targetId)\nmyBox.friends = myBox.friends.filter((x) => x !== targetId)"],
+["targetBox.acceptedFriends = targetBox.acceptedFriends.filter((f) => f.id !== myId)",
+"targetBox.acceptedFriends = targetBox.acceptedFriends.filter((f) => f.id !== myId)\ntargetBox.friends = targetBox.friends.filter((x) => x !== myId)"],
+["const isFriend = targetBox.acceptedFriends.some((f) => f.id === myId)",
+"const isFriend = (targetBox.friends ?? []).includes(myId) || targetBox.acceptedFriends.some((f) => f.id === myId)"],
+])
+P('app/api/profile/route.ts', [
+["import { NextResponse } from 'next/server'",
+"import { NextResponse } from 'next/server'\nimport { requireTg } from '@/lib/chaos/tg-auth'"],
+["if (!id) return NextResponse.json({ ok: false }, { status: 400 })",
+"if (!id) return NextResponse.json({ ok: false }, { status: 400 })\nconst guard = await requireTg(req, id)\nif (guard) return guard"],
+])

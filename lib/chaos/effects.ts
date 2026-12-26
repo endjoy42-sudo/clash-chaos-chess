@@ -1,0 +1,441 @@
+import { findKing, forward, inCheck, isActive, lastRank, neighbors, offset, other, PIECE_NAME, rankOf, sqName } from './board'
+import { addLog, destroyAt, hasDashMoves, newId } from './engine'
+import type { BuffKind, CardId, Color, GameState, PieceType } from './types'
+
+export interface CardPrompt {
+  targets: number[]
+  hint: string
+  canConfirm: boolean
+  options?: { id: string; label: string; description: string }[]
+}
+
+interface CardSpec {
+  check?: (s: GameState, c: Color) => string | null
+  prompt: (s: GameState, c: Color, sel: number[]) => CardPrompt
+  autoApply?: (sel: number[]) => boolean
+  apply: (s: GameState, c: Color, sel: number[], option?: string) => string | null
+  consumesMove?: boolean
+}
+
+const squares = (s: GameState, pred: (sq: number) => boolean) =>
+  s.board.map((_, i) => i).filter((sq) => pred(sq))
+
+const own = (s: GameState, c: Color, types: PieceType[]) =>
+  squares(s, (sq) => {
+    const p = s.board[sq]
+    return !!p && p.color === c && types.includes(p.type)
+  })
+
+const visibleEnemy = (s: GameState, c: Color, sq: number) => {
+  const p = s.board[sq]
+  return !!p && p.color !== c && !isActive(p.invisibleUntil, s.halfMove)
+}
+
+const NON_KING: PieceType[] = ['p', 'n', 'b', 'r', 'q']
+const OFFICERS: PieceType[] = ['n', 'b', 'r', 'q']
+const LIGHT_HEAVY: PieceType[] = ['n', 'b', 'r']
+
+function pick(hint: string, targets: number[]): CardPrompt {
+  return { targets, hint: targets.length ? hint : 'Нет подходящих целей — отмените карту', canConfirm: false }
+}
+
+function buffSpec(types: PieceType[], kind: BuffKind, hint: string, extra?: (s: GameState, sq: number) => void): CardSpec {
+  return {
+    check: (s, c) => (own(s, c, types).length ? null : 'Нет подходящих фигур'),
+    prompt: (s, c) => pick(hint, own(s, c, types)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const p = s.board[sel[0]]!
+      s.ts.buff = { kind, pieceId: p.id }
+      extra?.(s, sel[0])
+      addLog(s, `Усиление получает ${PIECE_NAME[p.type].toLowerCase()} на ${sqName(sel[0])}`, 'effect')
+      return null
+    },
+  }
+}
+
+function markSpec(hint: string, mark: (s: GameState, sq: number) => void, filter?: (s: GameState, sq: number) => boolean): CardSpec {
+  const targets = (s: GameState, c: Color) => own(s, c, ['p']).filter((sq) => !filter || filter(s, sq))
+  return {
+    check: (s, c) => (targets(s, c).length ? null : 'Нет подходящих пешек'),
+    prompt: (s, c) => pick(hint, targets(s, c)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, _c, sel) => {
+      mark(s, sel[0])
+      return null
+    },
+  }
+}
+
+function barrelOptions(s: GameState, c: Color, sq: number) {
+  const out: { target: number; landing: number }[] = []
+  const dir = forward(c)
+  for (const df of [-1, 0, 1]) {
+    const t = offset(sq, df, dir)
+    if (t === null || !visibleEnemy(s, c, t)) continue
+    const l = offset(t, df, dir)
+    if (l !== null && !s.board[l] && rankOf(l) !== lastRank(c)) out.push({ target: t, landing: l })
+  }
+  return out
+}
+
+function musketeerShots(s: GameState, c: Color, sq: number) {
+  const out: number[] = []
+  for (const [df, dr] of [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ]) {
+    let cur = offset(sq, df, dr)
+    while (cur !== null && !s.board[cur]) cur = offset(cur, df, dr)
+    if (cur !== null && s.board[cur]!.type !== 'k' && visibleEnemy(s, c, cur)) out.push(cur)
+  }
+  return out
+}
+
+function lineBetween(a: number, b: number): number[] | null {
+  const fa = a % 8,
+    ra = Math.floor(a / 8),
+    fb = b % 8,
+    rb = Math.floor(b / 8)
+  if (fa !== fb && ra !== rb) return null
+  const df = Math.sign(fb - fa),
+    dr = Math.sign(rb - ra)
+  const out: number[] = []
+  let cur = offset(a, df, dr)
+  while (cur !== null && cur !== b) {
+    out.push(cur)
+    cur = offset(cur, df, dr)
+  }
+  return out
+}
+
+function stunTargets(s: GameState, c: Color, rookSq: number) {
+  const king = findKing(s.board, c)
+  const line = lineBetween(rookSq, king)
+  if (!line) return null
+  return line.filter((sq) => visibleEnemy(s, c, sq) && s.board[sq]!.type !== 'k')
+}
+
+function queenSquare(s: GameState, c: Color) {
+  const qs = own(s, c, ['q'])
+  return qs.find((sq) => s.board[sq]!.cloneUntil === undefined) ?? qs[0] ?? -1
+}
+
+function pawnAttacks(c: Color, sq: number) {
+  return [-1, 1].map((df) => offset(sq, df, forward(c))).filter((n): n is number => n !== null)
+}
+
+function skeletonSquares(s: GameState, c: Color) {
+  const enemyKing = findKing(s.board, other(c))
+  return neighbors(findKing(s.board, c)).filter(
+    (sq) => !s.board[sq] && rankOf(sq) !== 0 && rankOf(sq) !== 7 && !pawnAttacks(c, sq).includes(enemyKing),
+  )
+}
+
+const mirrorOf = (sq: number) => Math.floor(sq / 8) * 8 + (7 - (sq % 8))
+
+function hogJumps(s: GameState, sq: number) {
+  const out: number[] = []
+  for (const [df, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const mid = offset(sq, df, dr)
+    const land = mid !== null ? offset(mid, df, dr) : null
+    if (mid !== null && s.board[mid] && land !== null && !s.board[land]) out.push(land)
+  }
+  return out
+}
+
+export const CARD_SPECS: Record<CardId, CardSpec> = {
+  barbarian_barrel: {
+    check: (s, c) => (own(s, c, ['p']).some((sq) => barrelOptions(s, c, sq).length) ? null : 'Бочке некуда катиться'),
+    prompt: (s, c, sel) =>
+      sel.length === 0
+        ? pick('Выберите свою пешку', own(s, c, ['p']).filter((sq) => barrelOptions(s, c, sq).length))
+        : pick('Выберите фигуру, через которую катится бочка', barrelOptions(s, c, sel[0]).map((o) => o.target)),
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, c, sel) => {
+      const opt = barrelOptions(s, c, sel[0]).find((o) => o.target === sel[1])
+      if (!opt) return 'Неверная цель'
+      const pawn = s.board[sel[0]]!
+      s.board[sel[0]] = null
+      s.board[opt.landing] = pawn
+      const jumped = s.board[opt.target]!
+      if (jumped.type === 'p' && destroyAt(s, opt.target, c))
+        addLog(s, `Бочка раздавила пешку на ${sqName(opt.target)} и докатилась до ${sqName(opt.landing)}`, 'effect')
+      else addLog(s, `Бочка перекатилась через ${PIECE_NAME[jumped.type].toLowerCase()} на ${sqName(opt.landing)}`, 'effect')
+      return null
+    },
+  },
+  guard_shields: {
+    check: (s, c) => (own(s, c, ['p']).length ? null : 'Нет пешек'),
+    prompt: (s, c, sel) => ({
+      targets: own(s, c, ['p']).filter((sq) => !sel.includes(sq) && s.board[sq]!.shieldUntil !== Infinity),
+      hint: `Выберите до 3 пешек (${sel.length}/3), затем «Применить»`,
+      canConfirm: sel.length > 0,
+    }),
+    autoApply: (sel) => sel.length === 3,
+    apply: (s, _c, sel) => {
+      if (!sel.length) return 'Выберите хотя бы одну пешку'
+      for (const sq of sel) s.board[sq]!.shieldUntil = Infinity
+      addLog(s, `Постоянные щиты: ${sel.map(sqName).join(', ')}`, 'effect')
+      return null
+    },
+  },
+  royal_recruits: {
+    check: (s, c) => (own(s, c, ['p']).length ? null : 'Нет пешек'),
+    prompt: () => ({ targets: [], hint: 'Все ваши пешки получат щит на 2 круга', canConfirm: true }),
+    apply: (s, c) => {
+      for (const sq of own(s, c, ['p'])) {
+        const p = s.board[sq]!
+        p.shieldUntil = Math.max(p.shieldUntil ?? 0, s.halfMove + 4)
+      }
+      addLog(s, 'Рекруты подняли щиты: все пешки защищены', 'effect')
+      return null
+    },
+  },
+  bandit_dash: {
+    check: (s, c) => (own(s, c, ['p']).some((sq) => hasDashMoves(s, sq)) ? null : 'Ни одна пешка не может сделать рывок'),
+    prompt: (s, c) => pick('Выберите пешку для рывка', own(s, c, ['p']).filter((sq) => hasDashMoves(s, sq))),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, _c, sel) => {
+      s.ts.buff = { kind: 'bandit_dash', pieceId: s.board[sel[0]]!.id }
+      addLog(s, `Пешка на ${sqName(sel[0])} готовится к рывку`, 'effect')
+      return null
+    },
+  },
+  miner: {
+    check: (s, c) => (own(s, c, ['p']).length ? null : 'Нет пешек'),
+    prompt: (s, c, sel) => {
+      if (!sel.length) return pick('Выберите пешку, которая зароется', own(s, c, ['p']))
+      const [lo, hi] = c === 'w' ? [1, 4] : [3, 6]
+      return pick('Выберите пустое поле на своей половине', squares(s, (sq) => !s.board[sq] && rankOf(sq) >= lo && rankOf(sq) <= hi))
+    },
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, _c, sel) => {
+      s.board[sel[1]] = s.board[sel[0]]
+      s.board[sel[0]] = null
+      addLog(s, `Шахтёр прокопал туннель ${sqName(sel[0])} → ${sqName(sel[1])}`, 'effect')
+      return null
+    },
+  },
+  elixir_golem: markSpec(
+    'Выберите пешку-голема',
+    (s, sq) => {
+      s.board[sq]!.golem = true
+      addLog(s, `Пешка на ${sqName(sq)} наполнена эликсиром`, 'effect')
+    },
+    (s, sq) => !s.board[sq]!.golem,
+  ),
+  royal_ghost: buffSpec(['p'], 'royal_ghost', 'Выберите пешку-призрака', (s, sq) => {
+    s.board[sq]!.invisibleUntil = s.halfMove + 4
+  }),
+  lumberjack: markSpec(
+    'Выберите пешку-дровосека',
+    (s, sq) => {
+      s.board[sq]!.lumberjack = true
+      addLog(s, `Дровосек занял пост на ${sqName(sq)}`, 'effect')
+    },
+    (s, sq) => !s.board[sq]!.lumberjack,
+  ),
+  spirit_empress: markSpec(
+    'Выберите пешку на своей половине',
+    (s, sq) => {
+      const p = s.board[sq]!
+      p.type = 'n'
+      delete p.roninUntil
+      delete p.golem
+      delete p.lumberjack
+      addLog(s, `Императрица Духов превратила пешку на ${sqName(sq)} в коня`, 'effect')
+    },
+    (s, sq) => {
+      const r = rankOf(sq)
+      return s.board[sq]!.color === 'w' ? r <= 3 : r >= 4
+    },
+  ),
+  ronin: markSpec('Выберите пешку для стойки', (s, sq) => {
+    s.board[sq]!.roninUntil = s.halfMove + 2
+    addLog(s, `Пешка на ${sqName(sq)} принимает стойку Ронина`, 'effect')
+  }),
+  prince: buffSpec(LIGHT_HEAVY, 'prince', 'Выберите коня, слона или ладью для 2 ходов'),
+  dark_prince: buffSpec(LIGHT_HEAVY, 'dark_prince', 'Выберите коня, слона или ладью Тёмного Принца'),
+  witch: buffSpec(NON_KING, 'witch', 'Выберите фигуру для ведьмы'),
+  musketeer: {
+    consumesMove: true,
+    check: (s, c) => (own(s, c, ['b']).some((sq) => musketeerShots(s, c, sq).length) ? null : 'Нет открытых линий для выстрела'),
+    prompt: (s, c, sel) =>
+      sel.length === 0
+        ? pick('Выберите слона-стрелка', own(s, c, ['b']).filter((sq) => musketeerShots(s, c, sq).length))
+        : pick('Выберите цель выстрела', musketeerShots(s, c, sel[0])),
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, c, sel) => {
+      const t = s.board[sel[1]]!
+      if (destroyAt(s, sel[1], c)) addLog(s, `Выстрел мушкетёра уничтожил: ${PIECE_NAME[t.type].toLowerCase()} на ${sqName(sel[1])}`, 'effect')
+      return null
+    },
+  },
+  magic_archer: buffSpec(NON_KING, 'archer', 'Выберите фигуру-лучника'),
+  boss_bandit: buffSpec(LIGHT_HEAVY, 'boss_bandit', 'Выберите коня, слона или ладью Бандитки'),
+  elixir_collector: {
+    consumesMove: true,
+    check: (s, c) => (inCheck(s.board, c) ? 'Нельзя разыграть под шахом' : null),
+    prompt: () => ({ targets: [], hint: 'Вы пропустите ход и получите 2 хода в следующий раз', canConfirm: true }),
+    apply: (s, c) => {
+      s.collector[c] = true
+      addLog(s, 'Сборщик эликсира запущен — ход пропущен', 'effect')
+      return null
+    },
+  },
+  mirror: {
+    check: (s, c) => (own(s, c, NON_KING).some((sq) => !s.board[mirrorOf(sq)]) ? null : 'Все зеркальные поля заняты'),
+    prompt: (s, c) => pick('Выберите фигуру для отражения', own(s, c, NON_KING).filter((sq) => !s.board[mirrorOf(sq)])),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const p = s.board[sel[0]]!
+      const m = mirrorOf(sel[0])
+      s.board[m] = { id: newId(s), type: p.type, color: c, cloneUntil: s.halfMove + 4 }
+      addLog(s, `Зеркало создало клона на ${sqName(m)}`, 'effect')
+      return null
+    },
+  },
+  mighty_miner: buffSpec(OFFICERS, 'mighty_miner', 'Выберите фигуру Могучего Шахтёра (кроме пешки и короля)'),
+  little_prince: {
+    check: (s, c) => (queenSquare(s, c) < 0 ? 'Ваш ферзь погиб' : null),
+    prompt: (s, c) => pick('Выберите поле рядом с королём', neighbors(findKing(s.board, c)).filter((sq) => !s.board[sq])),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const q = queenSquare(s, c)
+      s.board[sel[0]] = s.board[q]
+      s.board[q] = null
+      addLog(s, `Ферзь телепортирован ${sqName(q)} → ${sqName(sel[0])}`, 'effect')
+      return null
+    },
+  },
+  skeleton_king: {
+    check: (s, c) => (skeletonSquares(s, c).length ? null : 'Вокруг короля нет места'),
+    prompt: () => ({ targets: [], hint: 'Скелеты появятся вокруг вашего короля', canConfirm: true }),
+    apply: (s, c) => {
+      const spots = skeletonSquares(s, c).sort((a, b) => ((a * 73 + s.nextId * 31) % 97) - ((b * 73 + s.nextId * 31) % 97)).slice(0, 3)
+      for (const sq of spots) s.board[sq] = { id: newId(s), type: 'p', color: c, skeletonUntil: s.halfMove + 4 }
+      addLog(s, `Король Скелетов призвал ${spots.length} скелет(а)`, 'effect')
+      return null
+    },
+  },
+  goblinstein: {
+    check: (s, c) => (own(s, c, ['r']).some((sq) => stunTargets(s, c, sq)?.length) ? null : 'Нет ладьи на линии с королём и врагами между ними'),
+    prompt: (s, c) => pick('Выберите ладью на линии с королём', own(s, c, ['r']).filter((sq) => stunTargets(s, c, sq)?.length)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const ts = stunTargets(s, c, sel[0]) ?? []
+      for (const sq of ts) s.board[sq]!.stunnedUntil = s.halfMove + 2
+      addLog(s, `Электродуга оглушила: ${ts.map(sqName).join(', ')}`, 'effect')
+      return null
+    },
+  },
+  heroic_queen: {
+    check: (s, c) => (queenSquare(s, c) < 0 ? 'Ваш ферзь погиб' : null),
+    prompt: () => ({
+      targets: [],
+      hint: 'Выберите режим героя',
+      canConfirm: false,
+      options: [
+        { id: 'cloak', label: 'Плащ', description: 'Невидимость на 1 круг + 2 хода ферзём' },
+        { id: 'chain', label: 'Цепной рывок', description: 'После взятия пешки — до 3 цепных взятий' },
+      ],
+    }),
+    apply: (s, c, _sel, option) => {
+      const q = queenSquare(s, c)
+      const queen = s.board[q]!
+      if (option === 'cloak') {
+        queen.invisibleUntil = s.halfMove + 2
+        s.ts.buff = { kind: 'hero_cloak', pieceId: queen.id }
+        addLog(s, 'Ферзь накинул плащ-невидимку', 'effect')
+      } else if (option === 'chain') {
+        s.ts.buff = { kind: 'hero_chain', pieceId: queen.id }
+        addLog(s, 'Ферзь готов к цепному рывку', 'effect')
+      } else return 'Выберите режим'
+      return null
+    },
+  },
+
+  valkyrie: buffSpec(OFFICERS, 'valkyrie', 'Выберите фигуру для кругового удара Валькирии'),
+  goblin_curse: buffSpec(OFFICERS, 'goblin_curse', 'Выберите фигуру для Гоблинского Проклятия'),
+  the_log: {
+    prompt: (s, c) => pick('Выберите любую фигуру на нужной вертикали', squares(s, (sq) => !!s.board[sq])),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const file = sel[0] % 8
+      const dir = forward(c)
+      const ranks = c === 'w' ? [6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6]
+      let hits = 0
+      for (const r of ranks) {
+        const sq = r * 8 + file
+        const p = s.board[sq]
+        if (!p || p.color === c) continue
+        if (p.shieldUntil) { delete p.shieldUntil; hits++ }
+        const backSq = offset(sq, 0, dir)
+        if (p.type === 'p' && backSq !== null && !s.board[backSq] && rankOf(backSq) !== 0 && rankOf(backSq) !== 7) {
+          s.board[backSq] = p
+          s.board[sq] = null
+          hits++
+        }
+      }
+      addLog(s, `Бревно прокатилось по вертикали ${String.fromCharCode(97 + file)} (задето целей: ${hits})`, 'effect')
+      return null
+    },
+  },
+
+  ice_spirit: buffSpec(['p', 'n', 'b'], 'ice_spirit', 'Выберите пешку, коня или слона с Ледяным Духом'),
+  inferno_dragon: buffSpec(['b', 'r'], 'inferno_dragon', 'Выберите слона или ладью Пламенного Дракона'),
+  tornado: {
+    prompt: () => pick('Выберите центр Торнадо', Array.from({ length: 64 }, (_, i) => i)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const center = sel[0]
+      let pulled = 0
+      const ring = neighbors(center).filter((sq) => {
+        const p = s.board[sq]
+        return p && p.color !== c && ['p', 'n', 'b'].includes(p.type)
+      })
+      for (const sq of ring) {
+        const df = Math.sign((center % 8) - (sq % 8))
+        const dr = Math.sign(Math.floor(center / 8) - Math.floor(sq / 8))
+        const dest = offset(sq, df, dr)
+        if (dest !== null && !s.board[dest] && rankOf(dest) !== 0 && rankOf(dest) !== 7) {
+          s.board[dest] = s.board[sq]
+          s.board[sq] = null
+          pulled++
+        }
+      }
+      addLog(s, `Торнадо стянуло фигуры к ${sqName(center)} (перемещено: ${pulled})`, 'effect')
+      return null
+    },
+  },
+  graveyard: {
+    prompt: (s, c) => pick('Выберите центр Кладбища', squares(s, (sq) => neighbors(sq).some((n) => !s.board[n] && rankOf(n) !== 0 && rankOf(n) !== 7 && !pawnAttacks(c, n).includes(findKing(s.board, other(c)))))),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel) => {
+      const ek = findKing(s.board, other(c))
+      const spots = neighbors(sel[0]).filter((n) => !s.board[n] && rankOf(n) !== 0 && rankOf(n) !== 7 && !pawnAttacks(c, n).includes(ek)).slice(0, 2)
+      if (!spots.length) return 'Нет места для скелетов'
+      for (const sq of spots) s.board[sq] = { id: newId(s), type: 'p', color: c, skeletonUntil: s.halfMove + 4 }
+      addLog(s, `Кладбище призвало ${spots.length} скелет(а) возле ${sqName(sel[0])}`, 'effect')
+      return null
+    },
+  },
+  hog_rider: {
+    check: (s, c) => (own(s, c, ['n', 'r']).some((sq) => hogJumps(s, sq).length) ? null : 'Нет фигуры для прыжка через препятствие'),
+    prompt: (s, c, sel) =>
+      sel.length === 0
+        ? pick('Выберите коня или ладью', own(s, c, ['n', 'r']).filter((sq) => hogJumps(s, sq).length))
+        : pick('Выберите поле приземления', hogJumps(s, sel[0])),
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, _c, sel) => {
+      if (!hogJumps(s, sel[0]).includes(sel[1])) return 'Невозможно перепрыгнуть'
+      s.board[sel[1]] = s.board[sel[0]]
+      s.board[sel[0]] = null
+      addLog(s, `Всадник на Кабане перепрыгнул на ${sqName(sel[1])}`, 'effect')
+      return null
+    },
+  },
+}

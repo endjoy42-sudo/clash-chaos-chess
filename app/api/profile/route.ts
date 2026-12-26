@@ -1,0 +1,69 @@
+import { NextResponse } from 'next/server'
+import { requireTg } from '@/lib/chaos/tg-auth'
+
+const mem = (globalThis as unknown as { __cccProfiles?: Map<string, unknown> }).__cccProfiles ?? new Map<string, unknown>()
+;(globalThis as unknown as { __cccProfiles?: Map<string, unknown> }).__cccProfiles = mem
+
+async function kvGet(key: string) {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
+  if (!url || !token) return mem.get(key) ?? null
+  try {
+    const r = await fetch(`${url}/get/${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+    const j = await r.json()
+    return j.result ? JSON.parse(j.result) : null
+  } catch {
+    return mem.get(key) ?? null
+  }
+}
+
+async function kvSet(key: string, val: unknown) {
+  mem.set(key, val)
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
+  if (!url || !token) return
+  try {
+    await fetch(`${url}/set/${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(val),
+    })
+  } catch {}
+}
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url)
+  const id = (searchParams.get('id') || '').trim().toUpperCase()
+  if (!id) return NextResponse.json({ error: 'Укажите ID' }, { status: 400 })
+  const profile = await kvGet(`profile:${id}`)
+  if (!profile) return NextResponse.json({ found: false }, { status: 404 })
+  return NextResponse.json({ found: true, profile })
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json()
+    const id = String(body?.playerId || '').trim().toUpperCase()
+    if (!id) return NextResponse.json({ ok: false }, { status: 400 })
+const guard = await requireTg(req, id)
+if (guard) return guard
+    const clean = {
+      playerId: id,
+      name: String(body.name || 'Игрок').slice(0, 24),
+      bio: String(body.bio || '').slice(0, 60),
+      joinedAt: String(body.joinedAt || ''),
+      avatar: String(body.avatar || '🤴'),
+      customAvatar: body.customAvatar ? String(body.customAvatar).slice(0, 120000) : undefined,
+      customBanner: body.customBanner ? String(body.customBanner).slice(0, 220000) : undefined,
+      trophies: Number(body.trophies || 0),
+      ratings: body.ratings || { bullet: 800, blitz: 800, rapid: 800, chaos: 800 },
+      wins: Number(body.wins || 0),
+      losses: Number(body.losses || 0),
+      streak: Number(body.streak || 0),
+    }
+    await kvSet(`profile:${id}`, clean)
+    return NextResponse.json({ ok: true })
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 500 })
+  }
+}

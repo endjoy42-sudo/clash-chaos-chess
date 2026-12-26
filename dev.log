@@ -1,0 +1,37 @@
+nohup: ignoring input
+
+> my-project@0.1.0 dev
+> next dev --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://10.161.125.35:3000
+- Environments: .env.local
+✓ Ready in 1665ms
+✓ Running next.config.mjs took 69ms
+  Skipping creating a lockfile at /data/data/com.termux/files/home/clash-chaos-chess/.next/dev/lock because we're using WASM bindings
+
+ POST /api/duel 200 in 357ms (next.js: 242ms, application-code: 115ms)
+ POST /api/duel 200 in 17ms (next.js: 3ms, application-code: 14ms)
+ POST /api/duel 200 in 15ms (next.js: 2ms, application-code: 13ms)
+ POST /api/duel 200 in 15ms (next.js: 2ms, application-code: 12ms)
+ GET /api/duel?code=197407&role=guest&after=0 200 in 20ms (next.js: 3ms, application-code: 17ms)
+ GET /api/duel?code=197407&role=host&after=0 200 in 14ms (next.js: 1.8ms, application-code: 12ms)
+ POST /api/duel 200 in 16ms (next.js: 2ms, application-code: 14ms)
+ GET /api/duel?code=197407&role=host&after=2 200 in 18ms (next.js: 5ms, application-code: 13ms)
+ GET /api/duel?code=000000&role=host&after=0 404 in 17ms (next.js: 3ms, application-code: 14ms)
+ POST /api/profile 200 in 150ms (next.js: 107ms, application-code: 43ms)
+ POST /api/profile 200 in 17ms (next.js: 2ms, application-code: 15ms)
+ GET /api/profile?id=TEST-82045 200 in 13ms (next.js: 1.4ms, application-code: 11ms)
+ POST /api/social 200 in 121ms (next.js: 68ms, application-code: 53ms)
+ POST /api/social 200 in 14ms (next.js: 1.7ms, application-code: 13ms)
+ GET /api/social?id=TEST-82045 200 in 12ms (next.js: 1.4ms, application-code: 11ms)
+ POST /api/social 200 in 17ms (next.js: 1.4ms, application-code: 15ms)
+ POST /api/social 200 in 14ms (next.js: 3ms, application-code: 11ms)
+ POST /api/social 200 in 13ms (next.js: 1.3ms, application-code: 12ms)
+ POST /api/social 200 in 11ms (next.js: 1.2ms, application-code: 9ms)
+ POST /api/social 403 in 10ms (next.js: 1.3ms, application-code: 9ms)
+ POST /api/social 200 in 13ms (next.js: 1.4ms, application-code: 11ms)
+ GET /api/social?id=TEST-82046 200 in 11ms (next.js: 1.1ms, application-code: 10ms)
+ POST /api/social 200 in 10ms (next.js: 1.2ms, application-code: 9ms)
+ POST /api/social 403 in 9ms (next.js: 1.1ms, application-code: 8ms)
