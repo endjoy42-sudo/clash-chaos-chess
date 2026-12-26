@@ -342,7 +342,7 @@ return (
 )}
 <article className={cn("mx-auto flex w-full max-w-[640px] flex-col gap-2 lg:mx-0 lg:w-[min(calc(100dvh-11rem),46rem)] lg:max-w-none lg:flex-none", shaking && "animate-board-shake")} onAnimationEnd={() => setShaking(false)}>
 {coachMode && !gameEnded && (
-<div className="flex min-h-[76px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-3 py-2 text-xs shadow-sm">
+<div className="flex h-[80px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-3 py-2 text-xs shadow-sm">
 {coachTip ? (() => {
 const tip = coachTip
 return (

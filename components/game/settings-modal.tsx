@@ -120,7 +120,7 @@ export function SettingsModal({
                 <input
                   type="range"
                   min={15}
-                  max={85}
+                  max={100}
                   value={settings.bgDim}
                   onChange={(e) => onChange({ bgDim: Number(e.target.value) })}
                   className="w-full accent-amber-400"
