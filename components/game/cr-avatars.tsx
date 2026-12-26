@@ -29,16 +29,16 @@ export function CoachKingAvatar({ mood = "happy", size = "md" }: { mood?: "brill
   const dim = size === "lg" ? "size-16" : size === "sm" ? "size-10" : "size-13"
   return (
     <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-b-4 bg-blue-950", dim, ring)}>
-      {!err ? <img src="/avatars/king-coach.webp" alt="" onError={() => setErr(true)} className="relative z-10 size-full object-cover object-top" /> : <KingSvg />}
+      {!err ? <img src="/avatars/king-coach.png" alt="" onError={() => setErr(true)} className="relative z-10 size-full object-cover object-top" style={{ imageRendering: "pixelated" }} /> : <KingSvg />}
     </span>
   )
 }
 
 const BOT_META: Record<string, { src: string; emoji: string; frame: string }> = {
-  goblin: { src: "/avatars/goblin.webp", emoji: "👺", frame: "border-emerald-400 bg-gradient-to-b from-emerald-600 to-emerald-950 shadow-[0_4px_0_#064e3b]" },
-  knight: { src: "/avatars/knight.webp", emoji: "⚔️", frame: "border-sky-300 bg-gradient-to-b from-sky-500 to-blue-950 shadow-[0_4px_0_#0c4a6e]" },
-  skeleton_king: { src: "/avatars/skeleton-king.webp", emoji: "💀", frame: "border-fuchsia-400 bg-gradient-to-b from-purple-600 to-slate-950 shadow-[0_4px_0_#581c87]" },
-  heroic_queen: { src: "/avatars/heroic-queen.webp", emoji: "👑", frame: "border-amber-300 bg-gradient-to-b from-amber-500 to-amber-950 shadow-[0_4px_0_#78350f]" },
+  goblin: { src: "/avatars/goblin.png", emoji: "👺", frame: "border-emerald-400 bg-gradient-to-b from-emerald-600 to-emerald-950 shadow-[0_4px_0_#064e3b]" },
+  knight: { src: "/avatars/knight.png", emoji: "⚔️", frame: "border-sky-300 bg-gradient-to-b from-sky-500 to-blue-950 shadow-[0_4px_0_#0c4a6e]" },
+  skeleton_king: { src: "/avatars/skeleton-king.png", emoji: "💀", frame: "border-fuchsia-400 bg-gradient-to-b from-purple-600 to-slate-950 shadow-[0_4px_0_#581c87]" },
+  heroic_queen: { src: "/avatars/heroic-queen.png", emoji: "👑", frame: "border-amber-300 bg-gradient-to-b from-amber-500 to-amber-950 shadow-[0_4px_0_#78350f]" },
 }
 
 export function BotPortrait({ botId, size = "md" }: { botId: string; size?: "sm" | "md" }) {
@@ -47,8 +47,7 @@ export function BotPortrait({ botId, size = "md" }: { botId: string; size?: "sm"
   const cls = size === "sm" ? "size-10 text-lg rounded-xl" : "size-14 text-2xl rounded-2xl"
   return (
     <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden border-2 border-b-4", cls, meta.frame)}>
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
-      {!err ? <img src={meta.src} alt="" onError={() => setErr(true)} className="relative z-10 size-full object-cover object-top" /> : <span className="relative z-10">{meta.emoji}</span>}
+      {!err ? <img src={meta.src} alt="" onError={() => setErr(true)} className="relative z-10 size-full object-cover object-top" style={{ imageRendering: "pixelated" }} /> : <span className="relative z-10">{meta.emoji}</span>}
     </span>
   )
 }
