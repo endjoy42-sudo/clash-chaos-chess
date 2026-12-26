@@ -23,7 +23,7 @@ useEffect(() => {
 let alive = true
 async function syncSocial() {
 try {
-const res = await fetch(`/api/social?id=${encodeURIComponent(profile.playerId)}`, { cache: 'no-store' })
+const res = await fetch(`/api/social?id=${encodeURIComponent(profile.playerId)}&t=${Date.now()}`, { cache: 'no-store' })
 if (!res.ok || !alive) return
 const { box } = await res.json()
 if (!box) return
@@ -73,13 +73,25 @@ setCode('')
 setStatusMsg(`Заявка отправлена игроку ${profData.profile.name}!`)
 }
 async function respondRequest(fromId: string, accept: boolean) {
-const res = await fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: accept ? 'accept' : 'decline', me: profile, targetId: fromId }) })
+const res = await fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: accept ? 'accept' : 'decline', me: profileRef.current, targetId: fromId }) })
 if (res.ok) {
-const { box } = await res.json()
+const data = await res.json()
+const box = data.box || {}
 setIncoming(box.incoming || [])
 if (accept) {
-const added = (box.acceptedFriends || []).find((f: FriendItem) => f.id === fromId)
-if (added && !profile.friends.some((f) => f.id === fromId)) { onUpdate({ friends: [added, ...profile.friends] }); setStatusMsg(`Вы с ${added.name} теперь друзья!`) }
+const added = (box.acceptedFriends || []).find((f: FriendItem) => f.id === fromId) || incoming.find((i) => i.fromId === fromId)
+const curFriends = profileRef.current.friends
+if (added && !curFriends.some((f) => f.id === fromId)) {
+const newFriend: FriendItem = {
+id: fromId,
+name: added.fromName || added.name || 'Друг',
+avatar: added.fromAvatar || added.avatar || '🤴',
+customAvatar: added.fromCustomAvatar || added.customAvatar,
+rating: added.rating || 800
+}
+onUpdate({ friends: [newFriend, ...curFriends] })
+setStatusMsg(`Вы с ${newFriend.name} теперь друзья!`)
+}
 }
 }
 }

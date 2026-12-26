@@ -20,7 +20,7 @@ onUpdateSettings: (patch: Partial<GameSettings>) => void
 onOpenSettings: () => void; onOpenSupport: () => void
 muted: boolean; onlineSearching: boolean; hostingCode: string | null; joinError: string | null
 onUpdateProfile: (patch: Partial<PlayerProfile>) => void; onToggleMute: () => void
-onStartOnline: () => void; onHostRoom: () => void; onJoinRoom: (code: string) => void; onCancelRoom: () => void
+onStartOnline: () => void; onHostRoom: () => void; onJoinRoom: (code: string, oppInfo?: { playerId: string; name: string; avatar: string; customAvatar?: string; trophies: number }) => void; onCancelRoom: () => void
 onStartLocal: (sandbox: boolean) => void; onStartBot: (bot: BotProfile) => void; onStartCoach: () => void
 onOpenMatchReview: (match: SavedMatch) => void
 }
@@ -53,7 +53,7 @@ useEffect(() => {
 const target = invitedRef.current || invitedFriendId
 if (!hostingCode || !target) return
 invitedRef.current = null; setInvitedFriendId(null)
-fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'invite', me: profile, targetId: target.trim().toUpperCase(), code: hostingCode }) }).catch(() => {})
+fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'invite', me: profile, targetId: target.trim().toUpperCase(), code: hostingCode }), signal: AbortSignal.timeout(7000) }).catch(() => {})
 }, [hostingCode, invitedFriendId, profile])
 useEffect(() => {
 let alive = true
@@ -69,7 +69,7 @@ if (Array.isArray(box.acceptedFriends) && box.acceptedFriends.length > 0) {
 const removed = new Set(box.removedIds || [])
 const merged = [...profileRef.current.friends]; let changed = false
 for (const af of box.acceptedFriends) if (!removed.has(af.id) && !merged.some((m) => m.id === af.id)) { merged.unshift(af); changed = true }
-if (changed) { onUpdateProfile({ friends: merged }); fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ack_accepted', me: profile }) }).catch(() => {}) }
+if (changed) { onUpdateProfile({ friends: merged }); fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ack_accepted', me: profile }), signal: AbortSignal.timeout(7000) }).catch(() => {}) }
 }
 } catch {}
 }
@@ -93,8 +93,8 @@ return (
 {duelInvite && (
 <section className="fixed inset-x-0 top-0 z-50 px-3 tma-safe-top">
 <div className="mx-auto flex max-w-md items-center justify-between gap-2 rounded-2xl border-2 border-emerald-400 bg-popover/95 p-3 shadow-2xl">
-<span className="flex min-w-0 items-center gap-2.5"><UserAvatar avatar={duelInvite.fromAvatar} size="sm" /><span className="min-w-0"><strong className="block truncate font-display text-xs">{duelInvite.fromName}</strong><small className="block truncate text-[11px] text-emerald-300">Вызывает на дуэль!</small></span></span>
-<span className="flex shrink-0 gap-1.5"><Button size="sm" className="h-8 bg-emerald-500 font-display text-xs text-slate-950" onClick={() => { const c = duelInvite.code; setDuelInvite(null); fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear_invite', me: profile }) }).catch(() => {}); onJoinRoom(c) }}>Принять</Button><Button size="sm" variant="outline" className="h-8 px-2" onClick={() => { setDuelInvite(null); fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear_invite', me: profile }) }).catch(() => {}) }}><X className="size-3.5" /></Button></span>
+<span className="flex min-w-0 items-center gap-2.5"><UserAvatar avatar={duelInvite.fromAvatar} customAvatar={duelInvite.fromCustomAvatar} size="sm" /><span className="min-w-0"><strong className="block truncate font-display text-xs">{duelInvite.fromName}</strong><small className="block truncate text-[11px] text-emerald-300">Вызывает на дуэль!</small></span></span>
+<span className="flex shrink-0 gap-1.5"><Button size="sm" className="h-8 bg-emerald-500 font-display text-xs text-slate-950" onClick={async () => { const c = duelInvite.code; const inviter = { playerId: duelInvite.fromId, name: duelInvite.fromName, avatar: duelInvite.fromAvatar, customAvatar: duelInvite.fromCustomAvatar, trophies: 800 }; setDuelInvite(null); try { await fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear_invite', me: profileRef.current }), signal: AbortSignal.timeout(7000) }); } catch {} onJoinRoom(c, inviter); }}>Принять</Button><Button size="sm" variant="outline" className="h-8 px-2" onClick={async () => { setDuelInvite(null); try { await fetch('/api/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear_invite', me: profileRef.current }), signal: AbortSignal.timeout(7000) }); } catch {} }}><X className="size-3.5" /></Button></span>
 </div>
 </section>
 )}

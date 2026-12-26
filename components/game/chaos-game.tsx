@@ -246,8 +246,9 @@ onHostRoom={() => {
 setJoinError(null); duelRef.current?.close(); const d = new LiveDuel(); duelRef.current = d
 d.host((code) => setHostingCode(code), () => { setHostingCode(null); setCoachMode(false); setMyColor("w"); setFlipped(false); setMode("p2p"); const roomSeed = Math.floor(Math.random() * 1e9); initMatch(roomSeed, settingsRef.current.timeControl); d.send({ type: "HELLO", user: { playerId: profile.playerId, name: profile.name, avatar: profile.avatar, customAvatar: profile.customAvatar, trophies: profile.trophies }, matchCfg: { seed: roomSeed, timeControl: settingsRef.current.timeControl, category: settingsRef.current.modeCategory } }); sound.playChaosOpen() }, onNetMsg, backToMenu)
 }}
-onJoinRoom={(code) => {
+onJoinRoom={(code, oppInfo) => {
 setJoinError(null); duelRef.current?.close(); const d = new LiveDuel(); duelRef.current = d
+if (oppInfo) setRemoteOpp(oppInfo)
 d.join(code, () => { setCoachMode(false); setMyColor("b"); setFlipped(true); initMatch(); setMode("p2p"); d.send({ type: "HELLO", user: { playerId: profile.playerId, name: profile.name, avatar: profile.avatar, customAvatar: profile.customAvatar, trophies: profile.trophies } }); sound.playChaosOpen() }, onNetMsg, (err) => setJoinError(err), () => { setJoinError('Соперник отключился'); backToMenu() })
 }}
 onCancelRoom={() => { duelRef.current?.close(); setHostingCode(null) }}

@@ -16,12 +16,12 @@ const env = () => ({ url: process.env.KV_REST_API_URL || process.env.UPSTASH_RED
 async function kvGet<T>(key: string, fallback: T): Promise<T> {
 const { url, token } = env()
 if (!url || !token) return (mem.get(key) as T) ?? fallback
-try { const r = await fetch(`${url}/get/${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }); const j = await r.json(); return j.result ? (JSON.parse(j.result) as T) : fallback } catch { return (mem.get(key) as T) ?? fallback }
+try { const r = await fetch(`${url}/get/${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(6000) }); const j = await r.json(); return j.result ? (JSON.parse(j.result) as T) : fallback } catch { return (mem.get(key) as T) ?? fallback }
 }
 async function kvSet(key: string, val: unknown) {
 mem.set(key, val)
 const { url, token } = env(); if (!url || !token) return
-try { await fetch(`${url}/set/${encodeURIComponent(key)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(val) }) } catch {}
+try { await fetch(`${url}/set/${encodeURIComponent(key)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(val), signal: AbortSignal.timeout(6000) }) } catch {}
 }
 const emptyBox = (): SocialBox => ({ incoming: [], acceptedFriends: [], removedIds: [], friends: [], privacy: 'everyone', unreadFrom: [] })
 const dmKey = (a: string, b: string) => `dm:${[a, b].sort().join(':')}`
