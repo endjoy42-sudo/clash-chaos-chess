@@ -440,7 +440,7 @@ overlay={
 </>
 }
 />
-<PlayerStrip color={bottom} state={state} customTitle={bottom === myColor ? `${settings.flair} ${profile.name} (${profile.trophies})` : undefined} clockSec={settings.timeControl !== 'none' ? clocks[bottom] : undefined} avatarImg={bottom === myColor ? profile.customAvatar : undefined} avatarEmoji={bottom === myColor ? profile.avatar : undefined} />
+<PlayerStrip color={bottom} state={state} customTitle={bottom === myColor ? `${settings.flair} ${profile.name} (${profile.trophies})` : undefined} clockSec={settings.timeControl !== 'none' ? clocks[bottom] : undefined} avatarImg={bottom === myColor ? profile.customAvatar : undefined} avatarEmoji={bottom === myColor ? profile.avatar : undefined} roleTag={bottom === myColor ? profile.roleTag : undefined} />
 <div className="flex flex-col gap-2 lg:hidden">
 {!focusMode && <TurnPanel state={state} inCheck={checked} compact />}
 <ActionPanel state={state} prompt={prompt} dispatch={(action) => { if (mode === 'p2p' && action.type === 'CARD_CONFIRM' && state.pending) duelRef.current?.send({ type: 'CARD', uid: state.pending.uid, targets: state.pending.selection, option: action.option }); if (mode === 'p2p' && action.type === 'SKIP_BONUS') duelRef.current?.send({ type: 'SKIP_BONUS' }); dispatch(action) }} />
