@@ -28,6 +28,9 @@ export function ProfileTab({
   const [bioInput, setBioInput] = useState(profile.bio ?? '')
   const [copied, setCopied] = useState(false)
   const [chartMode, setChartMode] = useState<ChartMode>('chaos')
+  const [loadIdInput, setLoadIdInput] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadLoading, setLoadLoading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const bannerInputRef = useRef<HTMLInputElement>(null)
 
@@ -54,6 +57,34 @@ export function ProfileTab({
       const dataUrl = await compressImage(file, 900, 420, 0.8)
       onUpdate({ customBanner: dataUrl })
     } catch {}
+  }
+
+  async function handleLoadProfileById() {
+    const id = loadIdInput.trim().toUpperCase()
+    if (!id) return
+    setLoadLoading(true)
+    setLoadError(null)
+    try {
+      const res = await fetch(`/api/profile?id=${encodeURIComponent(id)}`)
+      const data = await res.json()
+      if (!res.ok) {
+        setLoadError(data.error || 'Профиль не найден')
+        setLoadLoading(false)
+        return
+      }
+      const prof = data.profile || data
+      if (prof && prof.playerId) {
+        onUpdate(prof)
+        setEditing(false)
+        setLoadIdInput('')
+      } else {
+        setLoadError('Неверный формат профиля')
+      }
+    } catch {
+      setLoadError('Ошибка соединения')
+    } finally {
+      setLoadLoading(false)
+    }
   }
 
   const tcFilter = chartMode === 'bullet' ? '1m' : chartMode === 'blitz' ? '3m' : chartMode === 'rapid' ? '10m' : 'none'
@@ -147,25 +178,51 @@ export function ProfileTab({
 
           <div className="mt-2.5">
             {editing ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  onUpdate({ name: nameInput.trim() || profile.name, bio: bioInput.trim() })
-                  setEditing(false)
-                }}
-                className="space-y-2 rounded-xl border border-border bg-popover p-3"
-              >
-                <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} maxLength={20} placeholder="Никнейм" className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-display text-sm outline-none focus:border-primary" />
-                <input value={bioInput} onChange={(e) => setBioInput(e.target.value)} maxLength={50} placeholder="Девиз или статус..." className="w-full rounded-lg border border-border bg-card px-2.5 py-1 text-xs outline-none focus:border-primary" />
-                <div className="flex flex-wrap gap-1">
-                  {AVATAR_PRESETS.map((av) => (
-                    <button key={av} type="button" onClick={() => onUpdate({ avatar: av, customAvatar: undefined })} className={cn('rounded-lg border p-1.5 text-base', profile.avatar === av && !profile.customAvatar ? 'border-primary bg-primary/20' : 'border-border bg-card')}>
-                      {av}
-                    </button>
-                  ))}
+              <div className="space-y-3 rounded-xl border border-border bg-popover p-3">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    onUpdate({ name: nameInput.trim() || profile.name, bio: bioInput.trim() })
+                    setEditing(false)
+                  }}
+                  className="space-y-2"
+                >
+                  <div className="font-display text-xs text-muted-foreground uppercase tracking-wider">Редактирование профиля</div>
+                  <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} maxLength={20} placeholder="Никнейм" className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-display text-sm outline-none focus:border-primary" />
+                  <input value={bioInput} onChange={(e) => setBioInput(e.target.value)} maxLength={50} placeholder="Девиз или статус..." className="w-full rounded-lg border border-border bg-card px-2.5 py-1 text-xs outline-none focus:border-primary" />
+                  <div className="flex flex-wrap gap-1">
+                    {AVATAR_PRESETS.map((av) => (
+                      <button key={av} type="button" onClick={() => onUpdate({ avatar: av, customAvatar: undefined })} className={cn('rounded-lg border p-1.5 text-base', profile.avatar === av && !profile.customAvatar ? 'border-primary bg-primary/20' : 'border-border bg-card')}>
+                        {av}
+                      </button>
+                    ))}
+                  </div>
+                  <Button type="submit" size="sm" className="font-display">Сохранить</Button>
+                </form>
+
+                <div className="border-t border-border pt-2.5 space-y-2">
+                  <div className="font-display text-xs text-muted-foreground uppercase tracking-wider">Войти по ID с другого устройства</div>
+                  <div className="flex gap-2">
+                    <input
+                      value={loadIdInput}
+                      onChange={(e) => setLoadIdInput(e.target.value)}
+                      placeholder="CCC-XXXX"
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-mono text-xs uppercase outline-none focus:border-primary"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={loadLoading}
+                      onClick={handleLoadProfileById}
+                      className="font-display text-xs shrink-0"
+                    >
+                      {loadLoading ? 'Загрузка...' : 'Загрузить'}
+                    </Button>
+                  </div>
+                  {loadError && <p className="text-[11px] text-rose-400">{loadError}</p>}
                 </div>
-                <Button type="submit" size="sm" className="font-display">Сохранить</Button>
-              </form>
+              </div>
             ) : (
               <>
                 <h2 className="flex items-center gap-1.5 font-display text-xl text-foreground">
