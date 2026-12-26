@@ -209,6 +209,15 @@ export function SettingsModal({
                 className="size-4 accent-amber-400"
               />
             </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
+              <span>Эффект Sandevistan (следы при перетаскивании)</span>
+              <input
+                type="checkbox"
+                checked={settings.sandevistan}
+                onChange={(e) => onChange({ sandevistan: e.target.checked })}
+                className="size-4 accent-amber-400"
+              />
+            </label>
           </article>
 
           <article className="space-y-2 border-t border-border pt-3">

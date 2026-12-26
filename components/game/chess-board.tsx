@@ -5,6 +5,7 @@ import { type BoardArrow, BoardArrowsOverlay } from './board-arrows'
 import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { COLOR_NAME, FILES, fileOf, isActive, PIECE_NAME, rankOf, sqName } from '@/lib/chaos/board'
 import { isPromotionMove } from '@/lib/chaos/engine'
+import { loadSettings } from '@/lib/chaos/settings'
 import type { Color, GameMove, GameState, Piece, PieceType } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
 
@@ -131,6 +132,40 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   dragRef.current = drag
   const tryMoveRef = useRef(tryMove)
   tryMoveRef.current = tryMove
+
+  const [trailPositions, setTrailPositions] = useState<{ x: number; y: number }[]>([])
+  const trailRef = useRef<{ x: number; y: number }[]>([])
+  const isDragging = drag !== null && drag.moved
+  const sandevistanEnabled = loadSettings().sandevistan !== false
+
+  useEffect(() => {
+    if (!isDragging || !sandevistanEnabled) {
+      trailRef.current = []
+      setTrailPositions([])
+      return
+    }
+    if (trailRef.current.length === 0) {
+      trailRef.current = Array.from({ length: 5 }, () => ({ x: drag.x, y: drag.y }))
+    }
+    let animId: number
+    const updateTrail = () => {
+      const cur = dragRef.current ? { x: dragRef.current.x, y: dragRef.current.y } : null
+      if (!cur) return
+      const trail = trailRef.current
+      let prev = cur
+      for (let i = 0; i < trail.length; i++) {
+        const target = prev
+        const current = trail[i]
+        current.x += (target.x - current.x) * 0.4
+        current.y += (target.y - current.y) * 0.4
+        prev = { ...current }
+      }
+      setTrailPositions([...trail])
+      animId = requestAnimationFrame(updateTrail)
+    }
+    animId = requestAnimationFrame(updateTrail)
+    return () => cancelAnimationFrame(animId)
+  }, [isDragging, sandevistanEnabled])
 
   const dragging = drag !== null
   useEffect(() => {
@@ -419,6 +454,29 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         <BoardArrowsOverlay arrows={arrows} highlights={highlights} draft={arrowDraft} flipped={flipped} />
         {overlay}
       </div>
+
+      {dragPiece && isDragging && sandevistanEnabled && trailPositions.map((pos, idx) => {
+        const color = idx === 0 ? '#06b6d4' : idx === 1 ? '#10b981' : idx === 2 ? '#eab308' : idx === 3 ? '#ec4899' : '#8b5cf6'
+        const opacity = 0.55 - idx * 0.09
+        return (
+          <img
+            key={idx}
+            src={pieceSrc(dragPiece)}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none"
+            style={{
+              left: pos.x,
+              top: pos.y,
+              width: sqSize * 1.08,
+              height: sqSize * 1.08,
+              opacity: Math.max(0.1, opacity),
+              filter: `drop-shadow(0 4px 2px rgb(0 0 0 / 0.25)) drop-shadow(0 0 8px ${color})`,
+            }}
+          />
+        )
+      })}
 
       {dragPiece && drag && (
         <img

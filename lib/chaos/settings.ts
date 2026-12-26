@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   confirmMove: false,
   autoQueen: false,
   premoves: true,
+  sandevistan: true,
   timeControl: 'none',
   modeCategory: 'chaos',
   soundTheme: 'arena',
