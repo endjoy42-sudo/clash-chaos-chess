@@ -516,7 +516,7 @@ function fmtClock(sec: number) {
 const m = Math.floor(sec / 60), s = sec % 60
 return `${m}:${s < 10 ? '0' : ''}${s}`
 }
-function PlayerStrip({ color, state, customTitle, thinking, clockSec, avatarImg, avatarEmoji }: { color: Color; state: GameState; customTitle?: string; thinking?: boolean; clockSec?: number; avatarImg?: string; avatarEmoji?: string }) {
+function PlayerStrip({ color, state, customTitle, thinking, clockSec, avatarImg, avatarEmoji, roleTag }: { color: Color; state: GameState; customTitle?: string; thinking?: boolean; clockSec?: number; avatarImg?: string; avatarEmoji?: string; roleTag?: { text: string; color: string } | null }) {
 const active = state.turn === color && !state.result
 const count = state.hands[color].length
 const { adv, icons } = useMemo(() => getMat(state.board, color), [state.board, color])
@@ -525,6 +525,27 @@ return (
 <span className="flex min-w-0 items-center gap-2">
 {avatarImg || avatarEmoji ? <UserAvatar avatar={avatarEmoji ?? '🤴'} customAvatar={avatarImg} size="sm" /> : <span aria-hidden className={cn('size-4 shrink-0 rounded-full border-2', color === 'w' ? 'border-board-dark bg-board-light' : 'border-board-light bg-popover')} />}
 <strong className="truncate font-display text-sm">{customTitle ?? COLOR_NAME[color]}</strong>
+{roleTag && (
+  <span
+    className={cn(
+      'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-wider shrink-0',
+      roleTag.color === 'chroma'
+        ? 'role-tag-chroma text-white shadow-[0_2px_4px_rgb(0_0_0/0.4)] border-white/30'
+        : 'border-current'
+    )}
+    style={
+      roleTag.color !== 'chroma'
+        ? {
+            backgroundColor: `${roleTag.color}25`,
+            borderColor: roleTag.color,
+            color: roleTag.color,
+          }
+        : undefined
+    }
+  >
+    {roleTag.text}
+  </span>
+)}
 {active && <small className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{thinking ? 'ДУМАЕТ...' : 'ХОД'}</small>}
 {state.collector[color] && <small className="shrink-0 rounded-full bg-chaos/25 px-1.5 py-0.5 text-[10px] font-semibold text-chaos"><Hourglass className="inline size-3" /></small>}
 {(icons.length > 0 || adv > 0) && <small className="shrink-0 font-mono text-[11px] text-muted-foreground">{icons.join('')}{adv > 0 && <b className="ml-1 rounded bg-emerald-500/20 px-1 text-[10px] text-emerald-300">+{adv}</b>}</small>}
