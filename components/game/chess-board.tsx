@@ -524,13 +524,13 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
           <div
             key={idx}
             ref={(el) => { trailRefs.current[idx] = el }}
-            className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none mix-blend-screen"
+            className="pointer-events-none fixed z-40 transition-none mix-blend-screen"
             style={{
               left: 0,
               top: 0,
               willChange: 'transform',
-              width: sqSize * 1.08,
-              height: sqSize * 1.08,
+              width: sqSize * 1.15,
+              height: sqSize * 1.15,
               opacity: Math.max(0.05, opacity),
               background: 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)',
               maskImage: `url(${pieceSrc(activeDragPiece)})`,
@@ -553,10 +553,12 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
           alt=""
           aria-hidden
           draggable={false}
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2"
+          ref={dragPieceRef}
+          className="pointer-events-none fixed z-50"
           style={{
-            left: drag.x,
-            top: drag.y,
+            left: 0,
+            top: 0,
+            transform: `translate3d(${drag.x}px, ${drag.y}px, 0) translate(-50%, -50%)`,
             width: sqSize * 1.08,
             height: sqSize * 1.08,
             filter: 'drop-shadow(0 8px 4px rgb(0 0 0 / 0.35))',
