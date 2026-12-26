@@ -17,7 +17,7 @@ type GameCategory = 'chaos' | 'bullet' | 'blitz' | 'rapid'
 interface LobbyProps {
 profile: PlayerProfile; settings: GameSettings
 onUpdateSettings: (patch: Partial<GameSettings>) => void
-onOpenSettings: () => void; onOpenSupport: () => void
+onOpenSettings: (mode?: 'visual' | 'game') => void; onOpenSupport: () => void
 muted: boolean; onlineSearching: boolean; hostingCode: string | null; joinError: string | null
 onUpdateProfile: (patch: Partial<PlayerProfile>) => void; onToggleMute: () => void
 onStartOnline: () => void; onHostRoom: (side: 'w' | 'b' | 'random') => void; onJoinRoom: (code: string, oppInfo?: { playerId: string; name: string; avatar: string; customAvatar?: string; trophies: number }) => void; onCancelRoom: () => void
@@ -290,7 +290,8 @@ onStartBot(activeBot, botColorChoice);
 <h2 className="font-display text-xl">Меню арены</h2>
 <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
 <button type="button" onClick={() => setTab('profile')} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><Crown className="size-5 text-amber-400" /><span className="font-semibold text-sm">Профиль и статистика</span></button>
-<button type="button" onClick={onOpenSettings} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><Palette className="size-5 text-primary" /><span className="font-semibold text-sm">Темы доски и звук</span></button>
+<button type="button" onClick={() => onOpenSettings('visual')} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><Palette className="size-5 text-primary" /><span className="font-semibold text-sm">Темы, фигуры и звук</span></button>
+<button type="button" onClick={() => onOpenSettings('game')} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><Gamepad2 className="size-5 text-indigo-400" /><span className="font-semibold text-sm">⚙️ Настройки игры</span></button>
 <button type="button" onClick={() => setTab('friends')} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><Users className="size-5 text-sky-400" /><span className="font-semibold text-sm">Друзья ({profile.friends.length})</span></button>
 <button type="button" onClick={onOpenSupport} className="flex w-full items-center gap-3 px-4 py-3.5 text-left"><LifeBuoy className="size-5 text-emerald-400" /><span className="font-semibold text-sm">Служба поддержки</span></button>
 </div>
