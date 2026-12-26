@@ -501,16 +501,18 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         {overlay}
       </div>
 
-      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && trailPositions.map((pos, idx) => {
-        const total = trailPositions.length || 9
+      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && Array.from({ length: 9 }).map((_, idx) => {
+        const total = 9
         const opacity = 0.85 - (idx / (total - 1 || 1)) * (0.85 - 0.15)
         return (
           <div
             key={idx}
+            ref={(el) => { trailRefs.current[idx] = el }}
             className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none mix-blend-screen"
             style={{
-              left: pos.x,
-              top: pos.y,
+              left: 0,
+              top: 0,
+              willChange: 'transform',
               width: sqSize * 1.08,
               height: sqSize * 1.08,
               opacity: Math.max(0.05, opacity),
