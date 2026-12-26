@@ -43,23 +43,63 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json()
+    if (body?.action === 'set_role_tag') {
+      const adminId = String(body.adminId || '').trim().toUpperCase()
+      const secret = String(body.secret || '')
+      const targetId = String(body.targetId || '').trim().toUpperCase()
+      const roleTag = body.roleTag
+      if (!adminId || !targetId) return NextResponse.json({ ok: false }, { status: 400 })
+
+      let isAuthorized = secret === 'CHAOS_CREATOR_777'
+      if (!isAuthorized) {
+        const adminProfile = (await kvGet(`profile:${adminId}`)) as any
+        if (adminProfile?.roleTag?.text === 'СОЗДАТЕЛЬ') {
+          isAuthorized = true
+        }
+      }
+      if (!isAuthorized) {
+        return NextResponse.json({ ok: false }, { status: 403 })
+      }
+
+      const targetProfile = (await kvGet(`profile:${targetId}`)) as any || {
+        playerId: targetId,
+        name: 'Игрок',
+        joinedAt: new Date().toLocaleDateString('ru-RU'),
+        avatar: '🤴',
+        trophies: 0,
+        ratings: { bullet: 800, blitz: 800, rapid: 800, chaos: 800 },
+        wins: 0,
+        losses: 0,
+        streak: 0,
+        friends: [],
+        history: [],
+      }
+      targetProfile.roleTag = roleTag || null
+      await kvSet(`profile:${targetId}`, targetProfile)
+      return NextResponse.json({ ok: true })
+    }
+
     const id = String(body?.playerId || '').trim().toUpperCase()
     if (!id) return NextResponse.json({ ok: false }, { status: 400 })
-const guard = await requireTg(req, id)
-if (guard) return guard
+    const guard = await requireTg(req, id)
+    if (guard) return guard
+    const existing = (await kvGet(`profile:${id}`)) as any || {}
     const clean = {
       playerId: id,
-      name: String(body.name || 'Игрок').slice(0, 24),
-      bio: String(body.bio || '').slice(0, 60),
-      joinedAt: String(body.joinedAt || ''),
-      avatar: String(body.avatar || '🤴'),
-      customAvatar: body.customAvatar ? String(body.customAvatar).slice(0, 120000) : undefined,
-      customBanner: body.customBanner ? String(body.customBanner).slice(0, 220000) : undefined,
-      trophies: Number(body.trophies || 0),
-      ratings: body.ratings || { bullet: 800, blitz: 800, rapid: 800, chaos: 800 },
-      wins: Number(body.wins || 0),
-      losses: Number(body.losses || 0),
-      streak: Number(body.streak || 0),
+      name: String(body.name || existing.name || 'Игрок').slice(0, 24),
+      bio: String(body.bio !== undefined ? body.bio : (existing.bio || '')).slice(0, 60),
+      joinedAt: String(body.joinedAt || existing.joinedAt || ''),
+      avatar: String(body.avatar || existing.avatar || '🤴'),
+      customAvatar: body.customAvatar !== undefined ? (body.customAvatar ? String(body.customAvatar).slice(0, 120000) : undefined) : existing.customAvatar,
+      customBanner: body.customBanner !== undefined ? (body.customBanner ? String(body.customBanner).slice(0, 220000) : undefined) : existing.customBanner,
+      trophies: Number(body.trophies !== undefined ? body.trophies : (existing.trophies || 0)),
+      ratings: body.ratings || existing.ratings || { bullet: 800, blitz: 800, rapid: 800, chaos: 800 },
+      wins: Number(body.wins !== undefined ? body.wins : (existing.wins || 0)),
+      losses: Number(body.losses !== undefined ? body.losses : (existing.losses || 0)),
+      streak: Number(body.streak !== undefined ? body.streak : (existing.streak || 0)),
+      friends: body.friends || existing.friends || [],
+      history: body.history || existing.history || [],
+      roleTag: body.roleTag !== undefined ? body.roleTag : (existing.roleTag || null),
     }
     await kvSet(`profile:${id}`, clean)
     return NextResponse.json({ ok: true })

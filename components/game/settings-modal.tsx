@@ -1,9 +1,9 @@
 'use client'
 import { ImagePlus, Palette, Trash2, X } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { ARENA_BACKGROUNDS, type ArenaBgId, BOARD_THEMES, type BoardThemeId, FLAIRS, type GameSettings, SOUND_THEMES } from '@/lib/chaos/settings'
-import { compressImage } from '@/lib/chaos/storage'
+import { compressImage, loadProfile, saveProfile, type PlayerProfile } from '@/lib/chaos/storage'
 import { cn } from '@/lib/utils'
 
 export function SettingsModal({
@@ -18,6 +18,21 @@ export function SettingsModal({
   onChange: (patch: Partial<GameSettings>) => void
 }) {
   const bgInputRef = useRef<HTMLInputElement>(null)
+  const [profile, setProfile] = useState<PlayerProfile>(() => loadProfile())
+  const [clickCount, setClickCount] = useState(0)
+  const [targetId, setTargetId] = useState('')
+  const [tagText, setTagText] = useState('СОЗДАТЕЛЬ')
+  const [tagColor, setTagColor] = useState('#eab308')
+  const [statusMsg, setStatusMsg] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setProfile(loadProfile())
+    }
+  }, [open])
+
+  const isCreator = profile.roleTag?.text === 'СОЗДАТЕЛЬ'
+  const showCreator = clickCount >= 5 || isCreator
 
   if (!open) return null
 
@@ -36,7 +51,9 @@ export function SettingsModal({
         <header className="flex items-center justify-between border-b border-border pb-3">
           <span className="flex items-center gap-2">
             <Palette className="size-5 text-primary" />
-            <h2 className="font-display text-lg">Темы и Настройки</h2>
+            <h2 className="font-display text-lg cursor-pointer select-none" onClick={() => setClickCount((c) => c + 1)}>
+              Темы и Настройки
+            </h2>
           </span>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="size-5" />
@@ -192,6 +209,109 @@ export function SettingsModal({
                 className="size-4 accent-amber-400"
               />
             </label>
+          </article>
+
+          <article className="space-y-2 border-t border-border pt-3">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
+              <span className="text-muted-foreground">ID игрока: <strong className="text-foreground">{profile.playerId}</strong></span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-[11px]"
+                onClick={() => {
+                  navigator.clipboard?.writeText(profile.playerId)
+                  setStatusMsg('ID скопирован!')
+                  setTimeout(() => setStatusMsg(''), 2000)
+                }}
+              >
+                Скопировать ID
+              </Button>
+            </div>
+
+            {showCreator && (
+              <div className="space-y-2.5 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 p-3">
+                <strong className="block font-display text-sm text-amber-400">Панель Создателя</strong>
+                <div className="space-y-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] text-muted-foreground">ID игрока (цель)</label>
+                    <input
+                      type="text"
+                      value={targetId}
+                      onChange={(e) => setTargetId(e.target.value.toUpperCase())}
+                      placeholder="CCC-XXXX"
+                      className="w-full rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-foreground uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] text-muted-foreground">Текст тега (пусто для сброса)</label>
+                    <input
+                      type="text"
+                      value={tagText}
+                      onChange={(e) => setTagText(e.target.value)}
+                      placeholder="СОЗДАТЕЛЬ"
+                      className="w-full rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] text-muted-foreground">Цвет тега</label>
+                    <div className="flex items-center gap-2">
+                      {['#ef4444', '#eab308', '#06b6d4', '#ec4899', '#10b981'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setTagColor(c)}
+                          className={cn('size-6 rounded-full border-2 transition', tagColor === c ? 'border-white scale-110' : 'border-transparent')}
+                          style={{ background: c }}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={tagColor}
+                        onChange={(e) => setTagColor(e.target.value)}
+                        className="size-7 cursor-pointer rounded border border-border bg-popover"
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="w-full bg-amber-500 font-display text-slate-950 hover:bg-amber-400"
+                    onClick={async () => {
+                      if (!targetId.trim()) return
+                      try {
+                        const res = await fetch('/api/profile', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            action: 'set_role_tag',
+                            adminId: profile.playerId,
+                            secret: 'CHAOS_CREATOR_777',
+                            targetId: targetId.trim(),
+                            roleTag: tagText.trim() ? { text: tagText.trim(), color: tagColor } : null,
+                          }),
+                        })
+                        const data = await res.json()
+                        if (data.ok) {
+                          setStatusMsg('Тег успешно обновлен!')
+                          if (targetId.trim() === profile.playerId) {
+                            const updated = { ...profile, roleTag: tagText.trim() ? { text: tagText.trim(), color: tagColor } : null }
+                            saveProfile(updated)
+                            setProfile(updated)
+                          }
+                        } else {
+                          setStatusMsg('Ошибка при обновлении тега')
+                        }
+                      } catch {
+                        setStatusMsg('Ошибка сети')
+                      }
+                      setTimeout(() => setStatusMsg(''), 3000)
+                    }}
+                  >
+                    Выдать / Снять тег
+                  </Button>
+                </div>
+              </div>
+            )}
+            {statusMsg && <p className="text-center text-[11px] font-medium text-amber-400">{statusMsg}</p>}
           </article>
         </section>
 

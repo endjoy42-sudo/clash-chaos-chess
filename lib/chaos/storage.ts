@@ -53,6 +53,7 @@ export interface PlayerProfile {
   streak: number
   friends: FriendItem[]
   history: SavedMatch[]
+  roleTag?: { text: string; color: string } | null
 }
 
 const KEY = 'clash_chaos_profile_v4'
