@@ -8,13 +8,14 @@ export type CardId =
 | 'elixir_collector' | 'mirror' | 'mighty_miner' | 'little_prince' | 'skeleton_king'
 | 'goblinstein' | 'heroic_queen' | 'valkyrie' | 'the_log' | 'goblin_curse'
 | 'tornado' | 'ice_spirit' | 'graveyard' | 'hog_rider' | 'inferno_dragon'
-export interface Piece { id: string; type: PieceType; color: Color; shieldUntil?: number; invisibleUntil?: number; roninUntil?: number; stunnedUntil?: number; cloneUntil?: number; skeletonUntil?: number; golem?: boolean; lumberjack?: boolean }
+| 'fisherman' | 'berserker' | 'goblin_giant' | 'three_musketeers' | 'phoenix'
+export interface Piece { id: string; type: PieceType; color: Color; shieldUntil?: number; invisibleUntil?: number; roninUntil?: number; stunnedUntil?: number; cloneUntil?: number; skeletonUntil?: number; golem?: boolean; lumberjack?: boolean; berserker?: boolean; goblinGiant?: boolean; phoenixMark?: boolean; phoenixEggUntil?: number; phoenixPieceType?: PieceType; infernoDragon?: boolean; lastMovedHalfMove?: number }
 /** 64 squares, index = rank * 8 + file, rank 0 is "1", file 0 is "a". */
 export type Board = (Piece | null)[]
 export interface HandCard { uid: string; cardId: CardId; life: number }
 export interface Bomb { id: string; sq: number; owner: Color; counter: number }
 export interface Puddle { id: string; sq: number; owner: Color; until: number }
-export type BuffKind = 'prince' | 'dark_prince' | 'witch' | 'archer' | 'boss_bandit' | 'mighty_miner' | 'bandit_dash' | 'royal_ghost' | 'hero_cloak' | 'hero_chain' | 'valkyrie' | 'ice_spirit' | 'inferno_dragon' | 'goblin_curse'
+export type BuffKind = 'prince' | 'dark_prince' | 'witch' | 'archer' | 'boss_bandit' | 'mighty_miner' | 'bandit_dash' | 'royal_ghost' | 'hero_cloak' | 'hero_chain' | 'valkyrie' | 'ice_spirit' | 'inferno_dragon' | 'goblin_curse' | 'berserker' | 'fisherman'
 export interface BonusMove { restrictPieceId: string | null; reason: string }
 export interface TurnState { cardPlayed: boolean; movesMade: number; buff: { kind: BuffKind; pieceId: string } | null; bonusQueue: BonusMove[]; currentBonus: BonusMove | null; chain: { pieceId: string; remaining: number } | null; chainUsed: boolean; puddleUsed: boolean }
 export interface PendingCard { uid: string; cardId: CardId; selection: number[] }
