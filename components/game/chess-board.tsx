@@ -178,7 +178,11 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     }
 
     let animId: number
-    const updateTrail = () => {
+    let lastTime = performance.now()
+    const updateTrail = (now: number) => {
+      const dt = Math.min(50, now - lastTime)
+      lastTime = now
+
       const targetPos = drag ? { x: drag.x, y: drag.y } : collapsePosRef.current
       if (!targetPos) return
       lastPosRef.current = targetPos
@@ -190,8 +194,11 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       for (let i = 0; i < trail.length; i++) {
         const target = prev
         const current = trail[i]
-        current.x += (target.x - current.x) * 0.32
-        current.y += (target.y - current.y) * 0.32
+        const alpha = isCollapsing
+          ? 1 - Math.exp(-dt / 22)
+          : (i === 0 ? 1 - Math.exp(-dt / 48) : 1 - Math.exp(-dt / 62))
+        current.x += (target.x - current.x) * alpha
+        current.y += (target.y - current.y) * alpha
         maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
         prev = { x: current.x, y: current.y }
 
