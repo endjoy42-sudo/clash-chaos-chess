@@ -370,7 +370,7 @@ return (
 )}
 {mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
 <MoveStrip log={state.log} />
-<PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} />
+<PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} roleTag={top !== myColor ? remoteOpp?.roleTag : undefined} />
 <ChessBoard
 state={state}
 canPremove={settings.premoves && (mode === 'bot' || mode === 'online' || mode === 'p2p') && state.turn !== myColor && !gameEnded}
