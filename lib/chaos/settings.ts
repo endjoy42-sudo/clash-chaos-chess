@@ -15,6 +15,7 @@ export interface GameSettings {
   confirmMove: boolean
   autoQueen: boolean
   premoves: boolean
+  sandevistan: boolean
   timeControl: TimeControlId
   modeCategory: 'chaos' | 'bullet' | 'blitz' | 'rapid'
   soundTheme: SoundThemeId
