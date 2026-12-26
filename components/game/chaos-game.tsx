@@ -76,12 +76,52 @@ const remoteOppRef = useRef(remoteOpp); remoteOppRef.current = remoteOpp
 const clocksRef = useRef(clocks); clocksRef.current = clocks
 const settingsRef = useRef(settings); settingsRef.current = settings
 const matchSavedRef = useRef(false)
+const isProfileHydratedRef = useRef(false)
+const [profileHydrated, setProfileHydrated] = useState(false)
 useEffect(() => {
-setProfile(loadProfile())
-const loaded = loadSettings(); setSettings(loaded); sound.theme = loaded.soundTheme
+const loaded = loadProfile()
+setProfile(loaded)
+const loadedSettings = loadSettings(); setSettings(loadedSettings); sound.theme = loadedSettings.soundTheme
+if (loaded.playerId) {
+  fetch(`/api/profile?id=${loaded.playerId}`)
+    .then((res) => res.json())
+    .then((data) => {
+      if (data && !data.error) {
+        setProfile((prev) => {
+          const next: PlayerProfile = {
+            ...prev,
+            trophies: data.trophies ?? prev.trophies,
+            ratings: data.ratings ?? prev.ratings,
+            wins: data.wins ?? prev.wins,
+            losses: data.losses ?? prev.losses,
+            streak: data.streak ?? prev.streak,
+            roleTag: data.roleTag ?? prev.roleTag,
+            customAvatar: data.customAvatar ?? prev.customAvatar,
+            customBanner: data.customBanner ?? prev.customBanner,
+            bio: data.bio ?? prev.bio,
+            name: data.name ?? prev.name,
+            history: data.history ?? prev.history,
+          }
+          saveProfile(next)
+          return next
+        })
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      isProfileHydratedRef.current = true
+      setProfileHydrated(true)
+    })
+} else {
+  isProfileHydratedRef.current = true
+  setProfileHydrated(true)
+}
 return () => duelRef.current?.close()
 }, [])
-useEffect(() => { if (profile.playerId) fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) }).catch(() => {}) }, [profile.playerId])
+useEffect(() => {
+if (!isProfileHydratedRef.current || !profile.playerId) return
+fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) }).catch(() => {})
+}, [profileHydrated, profile])
 useEffect(() => { window.dispatchEvent(new CustomEvent('ccc-mode', { detail: mode })) }, [mode])
 useEffect(() => { const h = () => backToMenu(); window.addEventListener('ccc-back', h); return () => window.removeEventListener('ccc-back', h) }, [])
 const updateProfile = (patch: Partial<PlayerProfile>) => setProfile((prev) => { const next = { ...prev, ...patch }; saveProfile(next); return next })
