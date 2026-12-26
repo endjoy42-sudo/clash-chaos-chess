@@ -111,6 +111,73 @@ function lineBetween(a: number, b: number): number[] | null {
   return out
 }
 
+function lineBetweenAny(a: number, b: number): number[] | null {
+  const fa = a % 8,
+    ra = Math.floor(a / 8),
+    fb = b % 8,
+    rb = Math.floor(b / 8)
+  if (fa !== fb && ra !== rb && Math.abs(fb - fa) !== Math.abs(rb - ra)) return null
+  const df = Math.sign(fb - fa),
+    dr = Math.sign(rb - ra)
+  const out: number[] = []
+  let cur = offset(a, df, dr)
+  while (cur !== null && cur !== b) {
+    out.push(cur)
+    cur = offset(cur, df, dr)
+  }
+  return out
+}
+
+function queenShots(s: GameState, c: Color, sq: number) {
+  const out: number[] = []
+  for (const [df, dr] of [
+    [1, 0], [-1, 0], [0, 1], [0, -1],
+    [1, 1], [1, -1], [-1, 1], [-1, -1],
+  ]) {
+    let cur = offset(sq, df, dr)
+    while (cur !== null && !s.board[cur]) cur = offset(cur, df, dr)
+    if (cur !== null && s.board[cur]!.type !== 'k' && visibleEnemy(s, c, cur)) out.push(cur)
+  }
+  return out
+}
+
+function magicArcherTargets(s: GameState, c: Color, sq: number) {
+  const out: number[] = []
+  for (const [df, dr] of [
+    [1, 0], [-1, 0], [0, 1], [0, -1],
+    [1, 1], [1, -1], [-1, 1], [-1, -1],
+  ]) {
+    let cur = offset(sq, df, dr)
+    while (cur !== null && !s.board[cur]) cur = offset(cur, df, dr)
+    if (cur === null) continue
+    let beyond = offset(cur, df, dr)
+    while (beyond !== null && !s.board[beyond]) beyond = offset(beyond, df, dr)
+    if (beyond !== null && s.board[beyond]!.color !== c && s.board[beyond]!.type !== 'k') {
+      out.push(beyond)
+    }
+  }
+  return out
+}
+
+function goblinsteinPairs(s: GameState, c: Color) {
+  const pieces = own(s, c, NON_KING)
+  const pairs: [number, number][] = []
+  for (let i = 0; i < pieces.length; i++) {
+    for (let j = i + 1; j < pieces.length; j++) {
+      const a = pieces[i], b = pieces[j]
+      const line = lineBetweenAny(a, b)
+      if (line && line.length > 0) {
+        const hasEnemy = line.some((sq) => {
+          const p = s.board[sq]
+          return p && p.color !== c && p.type !== 'k'
+        })
+        if (hasEnemy) pairs.push([a, b])
+      }
+    }
+  }
+  return pairs
+}
+
 function stunTargets(s: GameState, c: Color, rookSq: number) {
   const king = findKing(s.board, c)
   const line = lineBetween(rookSq, king)
@@ -274,7 +341,22 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
       return null
     },
   },
-  magic_archer: buffSpec(NON_KING, 'archer', 'Выберите фигуру-лучника'),
+  magic_archer: {
+    check: (s, c) => (own(s, c, NON_KING).some((sq) => magicArcherTargets(s, c, sq).length) ? null : 'Нет целей для пробивного выстрела'),
+    prompt: (s, c, sel) =>
+      sel.length === 0
+        ? pick('Выберите свою фигуру-лучника', own(s, c, NON_KING).filter((sq) => magicArcherTargets(s, c, sq).length))
+        : pick('Выберите цель за преградой', magicArcherTargets(s, c, sel[0])),
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, c, sel) => {
+      const t = s.board[sel[1]]!
+      if (t.type === 'k') return 'Нельзя атаковать короля'
+      if (destroyAt(s, sel[1], c)) {
+        addLog(s, `Магический лучник пробил преграду и уничтожил ${PIECE_NAME[t.type].toLowerCase()} на ${sqName(sel[1])}`, 'effect')
+      }
+      return null
+    },
+  },
   boss_bandit: buffSpec(LIGHT_HEAVY, 'boss_bandit', 'Выберите коня, слона или ладью Бандитки'),
   elixir_collector: {
     consumesMove: true,
@@ -322,38 +404,70 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
     },
   },
   goblinstein: {
-    check: (s, c) => (own(s, c, ['r']).some((sq) => stunTargets(s, c, sq)?.length) ? null : 'Нет ладьи на линии с королём и врагами между ними'),
-    prompt: (s, c) => pick('Выберите ладью на линии с королём', own(s, c, ['r']).filter((sq) => stunTargets(s, c, sq)?.length)),
-    autoApply: (sel) => sel.length === 1,
+    check: (s, c) => (goblinsteinPairs(s, c).length ? null : 'Нет пар своих фигур на одной прямой с врагами между ними'),
+    prompt: (s, c, sel) => {
+      const pairs = goblinsteinPairs(s, c)
+      if (sel.length === 0) {
+        const firsts = Array.from(new Set(pairs.map((p) => p[0])))
+        return pick('Выберите первую свою фигуру', firsts)
+      }
+      const seconds = pairs.filter((p) => p[0] === sel[0]).map((p) => p[1])
+      return pick('Выберите вторую свою фигуру на той же прямой', seconds)
+    },
+    autoApply: (sel) => sel.length === 2,
     apply: (s, c, sel) => {
-      const ts = stunTargets(s, c, sel[0]) ?? []
-      for (const sq of ts) s.board[sq]!.stunnedUntil = s.halfMove + 2
-      addLog(s, `Электродуга оглушила: ${ts.map(sqName).join(', ')}`, 'effect')
+      const line = lineBetweenAny(sel[0], sel[1])
+      if (!line) return 'Неверная линия'
+      let affected = 0
+      for (const sq of line) {
+        const p = s.board[sq]
+        if (!p || p.color === c || p.type === 'k') continue
+        if (p.type === 'p') {
+          destroyAt(s, sq, c)
+          affected++
+        } else {
+          p.stunnedUntil = s.halfMove + 2
+          affected++
+        }
+      }
+      addLog(s, `Электрическая дуга Гоблинштейна между ${sqName(sel[0])} и ${sqName(sel[1])} поразила целей: ${affected}`, 'effect')
       return null
     },
   },
   heroic_queen: {
     check: (s, c) => (queenSquare(s, c) < 0 ? 'Ваш ферзь погиб' : null),
-    prompt: () => ({
-      targets: [],
-      hint: 'Выберите режим героя',
-      canConfirm: false,
-      options: [
-        { id: 'cloak', label: 'Плащ', description: 'Невидимость на 1 круг + 2 хода ферзём' },
-        { id: 'chain', label: 'Цепной рывок', description: 'После взятия пешки — до 3 цепных взятий' },
-      ],
-    }),
-    apply: (s, c, _sel, option) => {
+    prompt: (s, c, sel) => {
+      const q = queenSquare(s, c)
+      if (sel.length === 0) {
+        return {
+          targets: [],
+          hint: 'Выберите режим Королевы лучниц',
+          canConfirm: false,
+          options: [
+            { id: 'cloak', label: 'Стелс (невидимость)', description: 'Невидимость на 1 ход (нельзя срубить)' },
+            { id: 'shot', label: 'Дальний выстрел', description: 'Дальний выстрел по линии без перемещения' },
+          ],
+        }
+      }
+      return pick('Выберите цель для выстрела', queenShots(s, c, q))
+    },
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, c, sel, option) => {
       const q = queenSquare(s, c)
       const queen = s.board[q]!
       if (option === 'cloak') {
         queen.invisibleUntil = s.halfMove + 2
         s.ts.buff = { kind: 'hero_cloak', pieceId: queen.id }
-        addLog(s, 'Ферзь накинул плащ-невидимку', 'effect')
-      } else if (option === 'chain') {
-        s.ts.buff = { kind: 'hero_chain', pieceId: queen.id }
-        addLog(s, 'Ферзь готов к цепному рывку', 'effect')
-      } else return 'Выберите режим'
+        addLog(s, 'Королева лучниц ушла в стелс-невидимость на 1 ход', 'effect')
+      } else if (option === 'shot' || (sel.length === 1 && !option)) {
+        const targetSq = sel[0] ?? queenShots(s, c, q)[0]
+        if (targetSq === undefined) return 'Нет целей для выстрела'
+        const t = s.board[targetSq]!
+        if (t.type === 'k') return 'Нельзя стрелять в короля'
+        if (destroyAt(s, targetSq, c)) {
+          addLog(s, `Королева лучниц поразила выстрелом: ${PIECE_NAME[t.type].toLowerCase()} на ${sqName(targetSq)}`, 'effect')
+        }
+      } else return 'Выберите режим или цель'
       return null
     },
   },
@@ -386,25 +500,37 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
   },
 
   ice_spirit: buffSpec(['p', 'n', 'b'], 'ice_spirit', 'Выберите пешку, коня или слона с Ледяным Духом'),
-  inferno_dragon: buffSpec(['b', 'r'], 'inferno_dragon', 'Выберите слона или ладью Пламенного Дракона'),
+  inferno_dragon: buffSpec(['b', 'r'], 'inferno_dragon', 'Выберите слона или ладью Пламенного Дракона', (s, sq) => {
+    s.board[sq]!.inferno = true
+  }),
   tornado: {
     prompt: () => pick('Выберите центр Торнадо', Array.from({ length: 64 }, (_, i) => i)),
     autoApply: (sel) => sel.length === 1,
     apply: (s, c, sel) => {
       const center = sel[0]
       let pulled = 0
-      const ring = neighbors(center).filter((sq) => {
+      const zone: number[] = []
+      for (let r = Math.max(0, Math.floor(center / 8) - 1); r <= Math.min(7, Math.floor(center / 8) + 1); r++) {
+        for (let f = Math.max(0, (center % 8) - 1); f <= Math.min(7, (center % 8) + 1); f++) {
+          const sq = r * 8 + f
+          if (sq !== center) zone.push(sq)
+        }
+      }
+      for (const sq of zone) {
         const p = s.board[sq]
-        return p && p.color !== c && ['p', 'n', 'b'].includes(p.type)
-      })
-      for (const sq of ring) {
+        if (!p || p.color === c || p.type === 'k') continue
         const df = Math.sign((center % 8) - (sq % 8))
         const dr = Math.sign(Math.floor(center / 8) - Math.floor(sq / 8))
         const dest = offset(sq, df, dr)
         if (dest !== null && !s.board[dest] && rankOf(dest) !== 0 && rankOf(dest) !== 7) {
-          s.board[dest] = s.board[sq]
-          s.board[sq] = null
-          pulled++
+          const boardCopy = [...s.board]
+          boardCopy[dest] = p
+          boardCopy[sq] = null
+          if (!inCheck(boardCopy, p.color)) {
+            s.board[dest] = p
+            s.board[sq] = null
+            pulled++
+          }
         }
       }
       addLog(s, `Торнадо стянуло фигуры к ${sqName(center)} (перемещено: ${pulled})`, 'effect')
