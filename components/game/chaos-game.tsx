@@ -280,15 +280,16 @@ onUpdateProfile={updateProfile} onUpdateSettings={updateSettings} onToggleMute={
 onOpenSettings={() => setSettingsOpen(true)} onOpenSupport={() => setSupportOpen(true)}
 onOpenMatchReview={(m) => setReviewMatch({ log: m.log, frames: m.frames, title: `Матч против ${m.opponent} (${m.date})` })}
 onStartCoach={() => { sound.playCardSelect(); setCoachMode(true); setMyColor("w"); setSelectedBot(BOTS[1]); setBotBubble(null); setFlipped(false); initMatch(); setMode("bot") }}
-onStartBot={(bot) => { sound.playCardSelect(); setCoachMode(false); setMyColor("w"); setSelectedBot(bot); setBotBubble(bot.tauntStart); setFlipped(false); initMatch(); setMode("bot") }}
+onStartBot={(bot, side = "w") => { sound.playCardSelect(); setCoachMode(false); const myCol: Color = side === "random" ? (Math.random() < 0.5 ? "w" : "b") : side; setMyColor(myCol); setSelectedBot(bot); setBotBubble(bot.tauntStart); setFlipped(myCol === "b"); initMatch(); setMode("bot") }}
 onStartOnline={() => {
 sound.playCardSelect(); setCoachMode(false); setOnlineSearching(true)
 const names = ["RoyalGrandmaster", "PekkaSlayer_99", "HogRiderChess", "IceWizardPRO"]
 setTimeout(() => { setOnlineSearching(false); setMyColor("w"); setRemoteOpp({ playerId: "CCC-LIVE", name: names[Math.floor(Math.random() * names.length)], avatar: "⚔️", trophies: Math.max(400, profile.trophies + 35) }); setFlipped(false); initMatch(); setMode("online"); sound.playChaosOpen() }, 1000)
 }}
-onHostRoom={() => {
+onHostRoom={(side = "w") => {
 setJoinError(null); duelRef.current?.close(); const d = new LiveDuel(); duelRef.current = d
-d.host((code) => setHostingCode(code), () => { setHostingCode(null); setCoachMode(false); setMyColor("w"); setFlipped(false); setMode("p2p"); const roomSeed = Math.floor(Math.random() * 1e9); initMatch(roomSeed, settingsRef.current.timeControl); d.send({ type: "HELLO", user: { playerId: profile.playerId, name: profile.name, avatar: profile.avatar, customAvatar: profile.customAvatar, trophies: profile.trophies }, matchCfg: { seed: roomSeed, timeControl: settingsRef.current.timeControl, category: settingsRef.current.modeCategory } }); sound.playChaosOpen() }, onNetMsg, backToMenu)
+const myCol: Color = side === "random" ? (Math.random() < 0.5 ? "w" : "b") : side;
+d.host((code) => setHostingCode(code), () => { setHostingCode(null); setCoachMode(false); setMyColor(myCol); setFlipped(myCol === "b"); setMode("p2p"); const roomSeed = Math.floor(Math.random() * 1e9); initMatch(roomSeed, settingsRef.current.timeControl); d.send({ type: "HELLO", user: { playerId: profile.playerId, name: profile.name, avatar: profile.avatar, customAvatar: profile.customAvatar, trophies: profile.trophies }, matchCfg: { seed: roomSeed, timeControl: settingsRef.current.timeControl, category: settingsRef.current.modeCategory } }); sound.playChaosOpen() }, onNetMsg, backToMenu)
 }}
 onJoinRoom={(code, oppInfo) => {
 setJoinError(null); duelRef.current?.close(); const d = new LiveDuel(); duelRef.current = d
