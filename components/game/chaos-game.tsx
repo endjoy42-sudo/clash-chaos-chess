@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Button } from '@/components/ui/button'
 import { COLOR_NAME, findKing, inCheck } from '@/lib/chaos/board'
 import { BOTS, type BotProfile, pickBotCardPlay, pickBotMove } from '@/lib/chaos/bot'
-import { getLiveCoachAdvice, isRealActionLog } from '@/lib/chaos/coach'
+import { getLiveCoachAdvice, isRealActionLog, type CoachTip } from '@/lib/chaos/coach'
 import { createInitialState, getLegalMoves } from '@/lib/chaos/engine'
 import { LiveDuel, type NetMsg } from '@/lib/chaos/net'
 import { CARD_SPECS } from '@/lib/chaos/effects'
@@ -93,7 +93,17 @@ const moves = useMemo(() => (state.pending || locked ? [] : getLegalMoves(state)
 const prompt = useMemo(() => getPrompt(state), [state])
 const checked = useMemo(() => inCheck(state.board, state.turn), [state.board, state.turn])
 const checkSq = checked ? findKing(state.board, state.turn) : null
-const coachTip = useMemo(() => (coachMode && !gameEnded ? getLiveCoachAdvice(state) : null), [coachMode, gameEnded, state])
+const [coachTip, setCoachTip] = useState<CoachTip | null>(null)
+useEffect(() => {
+if (!coachMode || gameEnded) {
+setCoachTip(null)
+return
+}
+const timer = setTimeout(() => {
+setCoachTip(getLiveCoachAdvice(state))
+}, 250)
+return () => clearTimeout(timer)
+}, [coachMode, gameEnded, state])
 function sendChat(text: string, isQuick = false) {
 setChatMessages((prev) => [...prev, { id: String(Date.now()) + Math.random(), from: "me", author: profile.name, text, isQuick }])
 if (isQuick) { setPlayerEmote(text); sound.playCardSelect(); setTimeout(() => setPlayerEmote(null), 2200) }
