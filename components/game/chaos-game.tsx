@@ -45,6 +45,7 @@ const [friendAdded, setFriendAdded] = useState(false)
 const [profile, setProfile] = useState<PlayerProfile>(DEFAULT_PROFILE)
 const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS)
 const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsMode, setSettingsMode] = useState<"visual" | "game">("visual")
 const [supportOpen, setSupportOpen] = useState(false)
 const [focusMode, setFocusMode] = useState(false)
 const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState)
@@ -277,7 +278,7 @@ return (
 <LobbyScreen
 profile={profile} settings={settings} muted={muted} onlineSearching={onlineSearching} hostingCode={hostingCode} joinError={joinError}
 onUpdateProfile={updateProfile} onUpdateSettings={updateSettings} onToggleMute={toggleMute}
-onOpenSettings={() => setSettingsOpen(true)} onOpenSupport={() => setSupportOpen(true)}
+onOpenSettings={(m = "visual") => { setSettingsMode(m); setSettingsOpen(true) }} onOpenSupport={() => setSupportOpen(true)}
 onOpenMatchReview={(m) => setReviewMatch({ log: m.log, frames: m.frames, title: `Матч против ${m.opponent} (${m.date})` })}
 onStartCoach={() => { sound.playCardSelect(); setCoachMode(true); setMyColor("w"); setSelectedBot(BOTS[1]); setBotBubble(null); setFlipped(false); initMatch(); setMode("bot") }}
 onStartBot={(bot, side = "w") => { sound.playCardSelect(); setCoachMode(false); const myCol: Color = side === "random" ? (Math.random() < 0.5 ? "w" : "b") : side; setMyColor(myCol); setSelectedBot(bot); setBotBubble(bot.tauntStart); setFlipped(myCol === "b"); initMatch(); setMode("bot") }}
@@ -300,7 +301,7 @@ onCancelRoom={() => { duelRef.current?.close(); setHostingCode(null) }}
 onStartLocal={(openSb) => { sound.playCardSelect(); setCoachMode(false); setMyColor("w"); setBotBubble(null); setRemoteOpp(null); setFlipped(false); initMatch(); setMode("local"); if (openSb) setSandboxOpen(true) }}
 />
 <ReviewDialog open={Boolean(reviewMatch)} onClose={() => setReviewMatch(null)} log={reviewMatch?.log ?? []} frames={reviewMatch?.frames} title={reviewMatch?.title} onOpenInEditor={(b, t) => { setReviewMatch(null); duelRef.current?.close(); setHostingCode(null); setRemoteOpp(null); setCoachMode(false); setMyColor('w'); setFlipped(false); dispatch({ type: 'LOAD_BOARD', board: b, turn: t }); setMode('local'); setSandboxOpen(true) }} />
-<SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onChange={updateSettings} />
+<SettingsModal mode={settingsMode} open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onChange={updateSettings} />
 <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} playerId={profile.playerId} />
 </div>
 )
@@ -475,7 +476,7 @@ else { sound.playWin(); setManualResult({ winner: null, reason: 'Ничья по
 </section>
 <SandboxDialog open={sandboxOpen} onClose={() => setSandboxOpen(false)} state={state} dispatch={dispatch} />
 <ReviewDialog open={Boolean(reviewMatch)} onClose={() => setReviewMatch(null)} log={reviewMatch?.log ?? []} frames={reviewMatch?.frames} title={reviewMatch?.title} onOpenInEditor={(b, t) => { setReviewMatch(null); duelRef.current?.close(); setHostingCode(null); setRemoteOpp(null); setCoachMode(false); setMyColor('w'); setFlipped(false); dispatch({ type: 'LOAD_BOARD', board: b, turn: t }); setMode('local'); setSandboxOpen(true) }} />
-<SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onChange={updateSettings} />
+<SettingsModal mode={settingsMode} open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onChange={updateSettings} />
 <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} playerId={profile.playerId} />
 </main>
 )

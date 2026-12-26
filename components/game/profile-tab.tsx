@@ -89,10 +89,10 @@ export function ProfileTab({
   }
 
   return (
-    <section className="space-y-4">
+    <section className="mx-auto w-full max-w-5xl space-y-4 lg:pt-4">
       <article className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_6px_0_rgb(0_0_0/0.35)]">
         <div
-          className="relative h-28 w-full bg-gradient-to-r from-blue-950 via-indigo-900 to-purple-950 bg-cover bg-center sm:h-36"
+          className="relative h-28 w-full bg-gradient-to-r from-blue-950 via-indigo-900 to-purple-950 bg-cover bg-center sm:h-40 lg:h-52"
           style={profile.customBanner ? { backgroundImage: `url(${profile.customBanner})` } : undefined}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/25 to-transparent" />
