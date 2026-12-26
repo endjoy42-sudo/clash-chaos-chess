@@ -1,7 +1,7 @@
 'use client'
 
 import { AlertTriangle, Hourglass, Sparkles, X } from 'lucide-react'
-import { useState, type Dispatch } from 'react'
+import { type Dispatch } from 'react'
 import { Button } from '@/components/ui/button'
 import { COLOR_NAME, findPiece, sqName } from '@/lib/chaos/board'
 import { CARD_MAP } from '@/lib/chaos/cards'
@@ -10,7 +10,7 @@ import { CHAOS_START, HAND_LIMIT } from '@/lib/chaos/engine'
 import type { GameAction } from '@/lib/chaos/reducer'
 import type { BuffKind, Color, GameState } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
-import { GameCard, CARD_EMBLEMS, CARD_SLUG } from './game-card'
+import { GameCard, CARD_EMBLEMS } from './game-card'
 
 const BUFF_LABEL: Record<BuffKind, string> = {
   ice_spirit: 'Ледяной удар',
@@ -94,10 +94,6 @@ function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; c
   const cardId = card.id ?? card.cardId
   const def = CARD_MAP[cardId] as { name: string; summary?: string; description?: string }
   const Emblem = CARD_EMBLEMS[cardId] || Sparkles
-  const [imgIdx, setImgIdx] = useState(0)
-  const [allFailed, setAllFailed] = useState(false)
-  const slug = CARD_SLUG[cardId] || cardId
-  const sources = [`/cards/${cardId}.webp`, `https://royaleapi.com/${slug}.png`]
 
   return (
     <button
@@ -106,21 +102,9 @@ function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; c
       onClick={onClick}
       className="flex items-start gap-2 rounded-xl border-2 p-2 text-left transition active:scale-[0.98] disabled:opacity-45 border-border bg-popover hover:border-primary/65"
     >
-      {!allFailed ? (
-        <img
-          src={`/cards/${card.id ?? card.cardId}.webp`}
-          alt={def?.name ?? cardId}
-          onError={() => {
-            if (imgIdx + 1 < sources.length) setImgIdx(imgIdx + 1)
-            else setAllFailed(true)
-          }}
-          className="h-11 w-9 shrink-0 object-contain"
-        />
-      ) : (
-        <span className="flex h-11 w-9 shrink-0 items-center justify-center rounded bg-popover border border-border">
-          <Emblem className="size-5 text-muted-foreground" />
-        </span>
-      )}
+      <div className="h-10 w-10 shrink-0 rounded-lg border border-border bg-card flex items-center justify-center">
+        <Emblem className="size-5 text-chaos" />
+      </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-1">
           <strong className="font-display text-xs text-foreground leading-tight">{def?.name ?? cardId}</strong>
