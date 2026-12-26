@@ -1,0 +1,257 @@
+'use client'
+
+import { Check, Crown, Handshake, Home, RefreshCw, Search, Share2, Sparkles, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { other } from '@/lib/chaos/board'
+import { evaluateRealMove } from '@/lib/chaos/coach'
+import { createInitialState } from '@/lib/chaos/engine'
+import type { ReplayFrame } from '@/lib/chaos/storage'
+import type { Color, GameState, Piece } from '@/lib/chaos/types'
+import { cn } from '@/lib/utils'
+
+type Res = ReturnType<typeof evaluateRealMove>
+
+const parseSq = (s: string) => {
+  const f = s.charCodeAt(0) - 97, r = Number(s[1]) - 1
+  return f < 0 || f > 7 || r < 0 || r > 7 ? -1 : r * 8 + f
+}
+
+function simFromText(board: (Piece | null)[], text: string) {
+  const next = board.map((p) => (p ? { ...p } : null))
+  const m = text.match(/([a-h][1-8])\s*(?:→|->|×|x|-)\s*([a-h][1-8])/)
+  if (!m) return { nextBoard: next, move: null }
+  const from = parseSq(m[1]), to = parseSq(m[2])
+  if (from < 0 || to < 0) return { nextBoard: next, move: null }
+  const p = next[from]
+  if (p) {
+    next[to] = p
+    next[from] = null
+    if (p.type === 'k' && Math.abs(from - to) === 2) {
+      if (to > from) {
+        next[from + 1] = next[from + 3]
+        next[from + 3] = null
+      } else {
+        next[from - 1] = next[from - 4]
+        next[from - 4] = null
+      }
+    }
+  }
+  return { nextBoard: next, move: { from, to } }
+}
+
+const COLOR_NAME: Record<Color, string> = { w: 'Белые', b: 'Черные' }
+
+export function GameOverOverlay({
+  open,
+  finalReason,
+  finalWinner,
+  myColor = 'w',
+  log,
+  frames,
+  trophyChange = 0,
+  onReview,
+  onRematch,
+  rematchSent = false,
+  rematchDeclined = false,
+  rematchOffer = false,
+  onAcceptRematch,
+  onDeclineRematch,
+  backToMenu,
+  mode = 'ai',
+}: {
+  open: boolean
+  finalReason: string
+  finalWinner: Color | null
+  myColor?: Color
+  log: GameState['log']
+  frames?: ReplayFrame[]
+  trophyChange?: number
+  onReview: () => void
+  onRematch: () => void
+  rematchSent?: boolean
+  rematchDeclined?: boolean
+  rematchOffer?: boolean
+  onAcceptRematch?: () => void
+  onDeclineRematch?: () => void
+  backToMenu: () => void
+  mode?: string
+}) {
+  const [evals, setEvals] = useState<Map<number, Res>>(new Map())
+  const [copied, setCopied] = useState(false)
+
+  const steps = useMemo(() => {
+    let runBoard = createInitialState().board
+    let turnGuess: Color = 'w'
+    return log.filter((e) => e.tone === 'move').map((entry, idx) => {
+      const mover: Color = entry.color ?? turnGuess
+      turnGuess = other(mover)
+      const frame = frames?.[idx]
+      const sim = frame?.board?.length === 64 ? { nextBoard: frame.board, move: frame.lastMove } : simFromText(runBoard, entry.text)
+      runBoard = sim.nextBoard
+      return { ply: idx + 1, mover, text: entry.text, board: sim.nextBoard, lastMove: sim.move }
+    })
+  }, [log, frames])
+
+  useEffect(() => {
+    setEvals(new Map())
+    if (!open || steps.length === 0) return
+    let stop = false
+    const runBatchEvaluation = async () => {
+      const currentMap = new Map<number, Res>()
+      for (let i = 0; i < steps.length; i++) {
+        if (stop) return
+        const s = steps[i]
+        const prevBoard = i > 0 ? steps[i - 1].board : createInitialState().board
+        const dummy = { ...createInitialState(), board: s.board, turn: other(s.mover), halfMove: i + 2 }
+        const prevDummy = { ...createInitialState(), board: prevBoard, turn: s.mover, halfMove: i + 1 }
+        const res = evaluateRealMove(prevDummy as never, dummy as never, s.mover, s.text, false)
+        currentMap.set(s.ply, res)
+        if ((i + 1) % 5 === 0 || i === steps.length - 1) {
+          if (!stop) setEvals(new Map(currentMap))
+        }
+      }
+    }
+    runBatchEvaluation()
+    return () => { stop = true }
+  }, [steps, open])
+
+  const oppColor = other(myColor)
+
+  const getAcc = (color: Color) => {
+    const list = steps.filter((s) => s.mover === color).map((s) => evals.get(s.ply)?.accuracyPct).filter((n): n is number => n !== undefined)
+    if (list.length === 0) return 100
+    return Math.round(list.reduce((a, b) => a + b, 0) / list.length)
+  }
+
+  const myAcc = getAcc(myColor)
+  const oppAcc = getAcc(oppColor)
+
+  const myMoveCounts = useMemo(() => {
+    let precise = 0, inaccuracies = 0, blunders = 0
+    steps.filter((s) => s.mover === myColor).forEach((s) => {
+      const r = evals.get(s.ply)
+      if (!r) return
+      if (r.badge === 'brilliant' || r.badge === 'great' || r.badge === 'best' || r.badge === 'good') {
+        precise++
+      } else if (r.badge === 'inaccuracy' || (r.badge === 'blunder' && r.label.includes('Ошибка'))) {
+        inaccuracies++
+      } else if (r.badge === 'blunder') {
+        blunders++
+      } else {
+        precise++
+      }
+    })
+    return { precise, inaccuracies, blunders }
+  }, [steps, evals, myColor])
+
+  if (!open) return null
+
+  const isWin = finalWinner === myColor
+  const isDraw = finalWinner === null
+  const resultTitle = isWin ? 'Победа!' : isDraw ? 'Ничья' : 'Поражение'
+
+  const shareText = `⚔️ Clash Chaos Chess\nРезультат: ${resultTitle} (${finalReason})\nТочность: ${myAcc}%\nИграй в Telegram: https://t.me/ClashChaosChessBot`
+
+  const handleShare = () => {
+    navigator.clipboard?.writeText?.(shareText).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+    const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ClashChaosChessBot')}&text=${encodeURIComponent(shareText)}`
+    if (typeof window !== 'undefined' && (window as any).Telegram?.WebApp?.openTelegramLink) {
+      (window as any).Telegram.WebApp.openTelegramLink(url)
+    } else {
+      window.open(url, '_blank')
+    }
+  }
+
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-popover/80 p-4 backdrop-blur-sm">
+      <div className="animate-chaos-pop flex w-full max-w-sm flex-col gap-4 rounded-3xl border-2 border-primary bg-card p-6 text-center shadow-2xl">
+        
+        {/* Header: Title, reason, trophy/elo */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/20 text-primary border border-primary/40 shadow-inner">
+            {isWin ? <Crown className="size-8 text-amber-400" /> : isDraw ? <Handshake className="size-8 text-sky-400" /> : <Trophy className="size-7 text-muted-foreground" />}
+          </div>
+          <h2 className={cn("font-display text-2xl font-bold", isWin ? "text-amber-300" : isDraw ? "text-sky-300" : "text-rose-400")}>
+            {resultTitle}
+          </h2>
+          <p className="text-xs text-muted-foreground">{finalReason} {finalWinner ? `(${COLOR_NAME[finalWinner]})` : ''}</p>
+          
+          {trophyChange !== 0 && (
+            <div className={cn("mt-1 inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-bold border", trophyChange > 0 ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-rose-500/20 text-rose-300 border-rose-500/30")}>
+              <Trophy className="size-3.5" />
+              <span>{trophyChange > 0 ? `+${trophyChange}` : trophyChange} кубков</span>
+            </div>
+          )}
+        </div>
+
+        {/* Accuracy & Move stats plaque */}
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-background/60 p-3 text-left">
+          <div className="flex items-center justify-between border-b border-border/50 pb-2 text-xs font-semibold">
+            <span className="flex items-center gap-1.5 text-foreground">
+              <Sparkles className="size-3.5 text-cyan-400" />
+              <span>Анализ партии</span>
+            </span>
+            <span className="text-muted-foreground">
+              Вы: <strong className="text-foreground">{myAcc}%</strong> · Соперник: <strong className="text-foreground">{oppAcc}%</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div className="rounded-xl bg-emerald-500/10 p-2 border border-emerald-500/20">
+              <div className="font-display text-sm font-bold text-emerald-400">{myMoveCounts.precise}</div>
+              <div className="text-[10px] text-muted-foreground">Точные</div>
+            </div>
+            <div className="rounded-xl bg-amber-500/10 p-2 border border-amber-500/20">
+              <div className="font-display text-sm font-bold text-amber-400">{myMoveCounts.inaccuracies}</div>
+              <div className="text-[10px] text-muted-foreground">Неточности</div>
+            </div>
+            <div className="rounded-xl bg-rose-500/10 p-2 border border-rose-500/20">
+              <div className="font-display text-sm font-bold text-rose-400">{myMoveCounts.blunders}</div>
+              <div className="text-[10px] text-muted-foreground">Зевки</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Rematch offer banner if active */}
+        {rematchOffer && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-3 text-center">
+            <p className="text-xs font-medium text-emerald-300">Соперник предлагает реванш!</p>
+            <div className="flex gap-2">
+              <Button size="sm" className="flex-1 bg-emerald-500 font-display text-slate-950 hover:bg-emerald-400" onClick={onAcceptRematch}>Принять</Button>
+              <Button size="sm" variant="outline" className="flex-1" onClick={onDeclineRematch}>Отклонить</Button>
+            </div>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex flex-col gap-2">
+          <Button onClick={onReview} className="bg-cyan-500 font-display text-slate-950 hover:bg-cyan-400 w-full gap-2">
+            <Search className="size-4" />
+            Разбор партии
+          </Button>
+
+          <Button onClick={handleShare} variant="outline" className="w-full gap-2 font-display">
+            {copied ? <Check className="size-4 text-emerald-400" /> : <Share2 className="size-4" />}
+            {copied ? 'Скопировано в буфер!' : 'Поделиться в ЛС'}
+          </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button disabled={mode === 'p2p' && rematchSent} onClick={onRematch} className="font-display gap-1.5">
+              <RefreshCw className={cn("size-3.5", mode === 'p2p' && rematchSent && "animate-spin")} />
+              {mode === 'p2p' && rematchSent ? 'Ожидание...' : mode === 'p2p' && rematchDeclined ? 'Отклонено' : 'Реванш'}
+            </Button>
+            <Button variant="outline" onClick={backToMenu} className="font-display gap-1.5">
+              <Home className="size-3.5" />
+              В меню
+            </Button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  )
+}

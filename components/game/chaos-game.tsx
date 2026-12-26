@@ -27,6 +27,7 @@ import { SandboxDialog } from './sandbox-dialog'
 import { SettingsModal } from './settings-modal'
 import { SupportModal } from './support-modal'
 import { UserAvatar } from './user-avatar'
+import { GameOverOverlay } from './game-over-overlay'
 type GameMode = 'lobby' | 'bot' | 'local' | 'online' | 'p2p'
 export function ChaosGame() {
 const [mode, setMode] = useState<GameMode>('lobby')
@@ -434,32 +435,45 @@ overlay={
 {playerEmote && (
 <p className="animate-chaos-pop pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-2xl border-2 border-primary bg-popover/95 px-4 py-1.5 font-display text-sm text-primary shadow-xl">{playerEmote}</p>
 )}
-{gameEnded && rematchOffer && (
-<section className="absolute inset-0 z-30 flex items-center justify-center bg-popover/85 p-4 backdrop-blur-xs">
-<article className="flex flex-col items-center gap-3 rounded-2xl border-2 border-emerald-400 bg-card p-5 text-center shadow-2xl">
-<strong className="font-display text-lg text-emerald-300">Соперник предлагает реванш!</strong>
-<p className="text-xs text-muted-foreground">Сыграть новую партию со сменой цветов?</p>
-<div className="flex gap-2">
-<Button size="sm" className="bg-emerald-500 font-display text-slate-950 hover:bg-emerald-400" onClick={() => { const s = Math.floor(Math.random() * 1e9); const nc = myColor === 'w' ? 'b' : 'w'; setMyColor(nc); setFlipped(nc === 'b'); initMatch(s); duelRef.current?.send({ type: "REMATCH_ACCEPT", seed: s }); sound.playChaosOpen() }}>Принять</Button>
-<Button size="sm" variant="outline" onClick={() => { setRematchOffer(false); duelRef.current?.send({ type: "REMATCH_DECLINE" }) }}>Отклонить</Button>
-</div>
-</article>
-</section>
-)}
-{gameEnded && !rematchOffer && (
-<section className="absolute inset-0 z-40 flex items-center justify-center bg-popover/75 backdrop-blur-[2px]">
-<article className="animate-chaos-pop flex flex-col items-center gap-3 rounded-2xl border-2 border-primary bg-card px-8 py-6 text-center shadow-2xl">
-<Crown className="size-10 text-primary" />
-<h2 className="font-display text-3xl text-outline">{finalReason}</h2>
-<p className="text-muted-foreground">{finalWinner ? `Победили ${COLOR_NAME[finalWinner].toLowerCase()}` : 'Ничья'}</p>
-<span className="mt-1 flex flex-wrap justify-center gap-2">
-<Button onClick={() => setReviewMatch({ log: state.log, frames: [...framesRef.current], title: 'Итог партии' })} className="bg-cyan-500 font-display text-slate-950 hover:bg-cyan-400">Разбор партии</Button>
-<Button disabled={mode === 'p2p' && rematchSent} onClick={() => { if (mode === 'p2p') { const s = Math.floor(Math.random() * 1e9); rematchSeedRef.current = s; setRematchSent(true); setRematchDeclined(false); duelRef.current?.send({ type: 'REMATCH_OFFER', seed: s } as any) } else { initMatch() } }} className="font-display">{mode === 'p2p' && rematchSent ? 'Ожидаем ответ...' : mode === 'p2p' && rematchDeclined ? 'Отклонено' : 'Реванш'}</Button>
-<Button variant="outline" onClick={backToMenu} className="font-display">В меню</Button>
-</span>
-</article>
-</section>
-)}
+<GameOverOverlay
+  open={gameEnded}
+  finalReason={finalReason}
+  finalWinner={finalWinner}
+  myColor={myColor}
+  log={state.log}
+  frames={framesRef.current}
+  trophyChange={finalWinner === myColor ? 25 : finalWinner === null ? 0 : -15}
+  onReview={() => setReviewMatch({ log: state.log, frames: [...framesRef.current], title: 'Итог партии' })}
+  onRematch={() => {
+    if (mode === 'p2p') {
+      const s = Math.floor(Math.random() * 1e9)
+      rematchSeedRef.current = s
+      setRematchSent(true)
+      setRematchDeclined(false)
+      duelRef.current?.send({ type: 'REMATCH_OFFER', seed: s } as any)
+    } else {
+      initMatch()
+    }
+  }}
+  rematchSent={rematchSent}
+  rematchDeclined={rematchDeclined}
+  rematchOffer={rematchOffer}
+  onAcceptRematch={() => {
+    const s = Math.floor(Math.random() * 1e9)
+    const nc = myColor === 'w' ? 'b' : 'w'
+    setMyColor(nc)
+    setFlipped(nc === 'b')
+    initMatch(s)
+    duelRef.current?.send({ type: "REMATCH_ACCEPT", seed: s })
+    sound.playChaosOpen()
+  }}
+  onDeclineRematch={() => {
+    setRematchOffer(false)
+    duelRef.current?.send({ type: "REMATCH_DECLINE" })
+  }}
+  backToMenu={backToMenu}
+  mode={mode}
+/>
 {!gameEnded && drawOfferedByOpp && (
 <section className="absolute inset-0 z-40 flex items-center justify-center bg-popover/80 p-4 backdrop-blur-[2px]">
 <article className="animate-chaos-pop flex flex-col items-center gap-3 rounded-2xl border-2 border-sky-400 bg-card px-6 py-5 text-center shadow-2xl">
