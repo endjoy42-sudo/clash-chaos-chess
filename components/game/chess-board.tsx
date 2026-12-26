@@ -61,6 +61,7 @@ autoQueen = false,
   overlay,
 }: ChessBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
+  const dragPieceRef = useRef<HTMLImageElement>(null)
   const skipNextGlideRef = useRef(false)
   const animatedPlyRef = useRef<number>(-1)
   const [selected, setSelected] = useState<number | null>(null)
@@ -189,8 +190,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       for (let i = 0; i < trail.length; i++) {
         const target = prev
         const current = trail[i]
-        current.x += (target.x - current.x) * 0.22
-        current.y += (target.y - current.y) * 0.22
+        current.x += (target.x - current.x) * 0.32
+        current.y += (target.y - current.y) * 0.32
         maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
         prev = { x: current.x, y: current.y }
 
@@ -201,6 +202,15 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       }
 
       if (isCollapsing && maxDist < 1.0) {
+        const finalPos = lastPosRef.current || targetPos
+        for (let i = 0; i < trail.length; i++) {
+          trail[i].x = finalPos.x
+          trail[i].y = finalPos.y
+          const el = trailRefs.current[i]
+          if (el) {
+            el.style.transform = `translate3d(${finalPos.x}px, ${finalPos.y}px, 0) translate(-50%, -50%)`
+          }
+        }
         setIsCollapsing(false)
         trailRef.current = []
         return
@@ -217,11 +227,17 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   useEffect(() => {
     if (!dragging) return
     const onMoveEvt = (e: PointerEvent) => {
-      setDrag((d) => {
-        if (!d) return d
-        const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6
-        return { ...d, x: e.clientX, y: e.clientY, moved }
-      })
+      const d = dragRef.current
+      if (!d) return
+      d.x = e.clientX
+      d.y = e.clientY
+      const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6
+      if (moved && !d.moved) {
+        setDrag((curr) => curr ? { ...curr, moved: true } : null)
+      }
+      if (dragPieceRef.current) {
+        dragPieceRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`
+      }
     }
     const onUp = (e: PointerEvent) => {
       const d = dragRef.current
