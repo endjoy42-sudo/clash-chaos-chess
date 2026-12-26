@@ -184,11 +184,11 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
   },
   royal_recruits: {
     check: (s, c) => (own(s, c, ['p']).length ? null : 'Нет пешек'),
-    prompt: () => ({ targets: [], hint: 'Все ваши пешки получат щит на 2 круга', canConfirm: true }),
+    prompt: () => ({ targets: [], hint: 'Все ваши пешки получат щит на 3 круга', canConfirm: true }),
     apply: (s, c) => {
       for (const sq of own(s, c, ['p'])) {
         const p = s.board[sq]!
-        p.shieldUntil = Math.max(p.shieldUntil ?? 0, s.halfMove + 4)
+        p.shieldUntil = Math.max(p.shieldUntil ?? 0, s.halfMove + 6)
       }
       addLog(s, 'Рекруты подняли щиты: все пешки защищены', 'effect')
       return null

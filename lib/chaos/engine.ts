@@ -295,17 +295,33 @@ function dashMoves(s: GameState, pieceId: string): GameMove[] {
   const p = sq >= 0 ? s.board[sq] : null
   if (!p || p.type !== 'p' || p.color !== s.turn) return []
   const dir = forward(p.color)
-  const steps = rankOf(sq) === (p.color === 'w' ? 1 : 6) ? 2 : 1
-  for (let i = 1; i <= steps; i++) {
-    const o = offset(sq, 0, dir * i)
-    if (o === null || s.board[o]) return []
-  }
   const out: GameMove[] = []
-  for (const df of [-1, 1]) {
-    const land = offset(sq, df, dir * (steps + 1))
-    const t = land !== null ? s.board[land] : null
-    if (land !== null && rankOf(land) !== lastRank(p.color) && t && t.color !== p.color)
-      out.push({ from: sq, to: land, flags: 'c', custom: 'dash' })
+
+  for (const dist of [2, 3]) {
+    let blocked = false
+    for (let i = 1; i < dist; i++) {
+      const o = offset(sq, 0, dir * i)
+      if (o === null || s.board[o]) {
+        blocked = true
+        break
+      }
+    }
+    if (blocked) continue
+
+    for (const df of [-1, 0, 1]) {
+      const land = offset(sq, df, dir * dist)
+      if (land === null || rankOf(land) === lastRank(p.color)) continue
+      const t = s.board[land]
+      if (df === 0) {
+        if (!t) {
+          out.push({ from: sq, to: land, flags: '', custom: 'dash' })
+        }
+      } else {
+        if (t && t.color !== p.color && t.type !== 'k') {
+          out.push({ from: sq, to: land, flags: 'c', custom: 'dash' })
+        }
+      }
+    }
   }
   return out
 }
