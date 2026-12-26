@@ -7,8 +7,8 @@ export type NetMsg =
 | { type: 'CARD'; uid: string; targets: number[]; option?: string }
 | { type: 'SKIP_BONUS' }
 | { type: 'RESIGN'; winner: Color; reason?: 'resign' | 'timeout' }
-| { type: 'DRAW_OFFER' } | { type: 'DRAW_DECLINE' } | { type: 'DRAW' }
-| { type: 'REMATCH_OFFER' } | { type: 'REMATCH_ACCEPT'; seed: number } | { type: 'REMATCH_DECLINE' }
+| { type: 'DRAW_OFFER' } | { type: 'DRAW_DECLINE' } | { type: 'DRAW' } | { type: 'DRAW_ACCEPT' }
+| { type: 'REMATCH_OFFER'; seed?: number } | { type: 'REMATCH_ACCEPT'; seed: number } | { type: 'REMATCH_DECLINE' }
 | { type: 'EMOTE'; text: string }
 | { type: 'CHAT'; text: string; sender: string }
 | { type: 'PING' }
@@ -38,7 +38,7 @@ try { await this.api('/api/duel', { action: 'join', code: clean }) } catch { ret
 if (this.closed) return
 this.code = clean; this.fireReady(); void this.poll(false)
 }
-private fireReady() { if (this.ready || this.closed) return; this.ready = true; this.hb = setInterval(() => this.send({ type: 'PING' }), 5000); this.onReady() }
+private fireReady() { if (this.ready || this.closed) return; this.ready = true; this.onReady() }
 private async poll(waitGuest: boolean) {
 let fails = 0
 while (!this.closed) {

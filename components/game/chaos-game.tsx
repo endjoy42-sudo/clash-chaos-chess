@@ -69,6 +69,7 @@ const vfxSeq = useRef(1)
 const prevStateRef = useRef(state)
 const framesRef = useRef<ReplayFrame[]>([])
 const duelRef = useRef<LiveDuel | null>(null)
+const rematchSeedRef = useRef<number>(Math.floor(Math.random() * 1e9))
 const myColorRef = useRef(myColor); myColorRef.current = myColor
 const remoteOppRef = useRef(remoteOpp); remoteOppRef.current = remoteOpp
 const clocksRef = useRef(clocks); clocksRef.current = clocks
@@ -140,10 +141,43 @@ else if (m.type === 'SKIP_BONUS') dispatch({ type: 'SKIP_BONUS' })
 else if (m.type === 'EMOTE') { setPlayerEmote(m.text); setChatMessages((prev) => [...prev, { id: String(Date.now()) + Math.random(), from: 'opp', author: remoteOppRef.current?.name || 'Соперник', text: m.text }]); sound.playCardSelect(); haptic("heavy"); setTimeout(() => setPlayerEmote(null), 2200) }
 else if (m.type === 'CHAT') { setChatMessages((prev) => [...prev, { id: String(Date.now()) + Math.random(), from: 'opp', author: m.sender || 'Соперник', text: m.text }]); setUnreadChat((u) => u + 1); sound.playCardSelect() }
 else if (m.type === 'RESIGN') { sound.playWin(); setManualResult({ winner: m.winner, reason: m.reason === 'timeout' ? 'Время вышло!' : 'Соперник сдался' }) }
-else if (m.type === 'DRAW_OFFER') { setDrawOfferedByOpp(true); sound.playCardSelect() }
+else if (m.type === 'DRAW_OFFER') {
+if (drawOfferSent) {
+  sound.playWin();
+  setDrawOfferedByOpp(false);
+  setDrawOfferSent(false);
+  setManualResult({ winner: null, reason: 'Ничья по соглашению' });
+  dispatch({ type: 'DRAW_AGREE' } as any);
+  duelRef.current?.send({ type: 'DRAW_ACCEPT' } as any);
+} else {
+  setDrawOfferedByOpp(true);
+  sound.playCardSelect();
+}
+}
 else if (m.type === 'DRAW_DECLINE') { setDrawOfferSent(false); setPlayerEmote('Ничья отклонена'); setTimeout(() => setPlayerEmote(null), 2000) }
-else if (m.type === 'DRAW') { sound.playWin(); setDrawOfferedByOpp(false); setDrawOfferSent(false); setManualResult({ winner: null, reason: 'Ничья по соглашению' }) }
-if (m.type === 'REMATCH_OFFER') { setRematchOffer(true); setRematchDeclined(false) }
+else if (m.type === 'DRAW' || (m.type as string) === 'DRAW_ACCEPT') { sound.playWin(); setDrawOfferedByOpp(false); setDrawOfferSent(false); setManualResult({ winner: null, reason: 'Ничья по соглашению' }) }
+if (m.type === 'REMATCH_OFFER') {
+if (rematchSent) {
+  const oppSeed = (m as any).seed ?? Math.floor(Math.random() * 1e9);
+  const mySeed = rematchSeedRef.current;
+  const unifiedSeed = Math.min(mySeed, oppSeed);
+  const nc = myColorRef.current === 'w' ? 'b' : 'w';
+  setMyColor(nc);
+  setFlipped(nc === 'b');
+  const activeTc = settingsRef.current.timeControl;
+  const tc = TIME_CONTROLS.find((t) => t.id === activeTc);
+  const sec = tc ? tc.seconds : 0;
+  clocksRef.current = { w: sec, b: sec };
+  setClocks(clocksRef.current);
+  setDrawOfferSent(false);
+  setRematchSent(false);
+  initMatch(unifiedSeed);
+  sound.playChaosOpen();
+} else {
+  setRematchOffer(true);
+  setRematchDeclined(false);
+}
+}
 if (m.type === 'REMATCH_ACCEPT') { const nc = myColorRef.current === 'w' ? 'b' : 'w'; setMyColor(nc); setFlipped(nc === 'b'); initMatch(m.seed); sound.playChaosOpen() }
 if (m.type === 'REMATCH_DECLINE') { setRematchSent(false); setRematchDeclined(true) }
 }
@@ -359,7 +393,7 @@ overlay={
 <p className="text-muted-foreground">{finalWinner ? `Победили ${COLOR_NAME[finalWinner].toLowerCase()}` : 'Ничья'}</p>
 <span className="mt-1 flex flex-wrap justify-center gap-2">
 <Button onClick={() => setReviewMatch({ log: state.log, frames: [...framesRef.current], title: 'Итог партии' })} className="bg-cyan-500 font-display text-slate-950 hover:bg-cyan-400">Разбор партии</Button>
-<Button disabled={mode === 'p2p' && rematchSent} onClick={() => { if (mode === 'p2p') { setRematchSent(true); setRematchDeclined(false); duelRef.current?.send({ type: 'REMATCH_OFFER' }) } else { initMatch() } }} className="font-display">{mode === 'p2p' && rematchSent ? 'Ожидаем ответ...' : mode === 'p2p' && rematchDeclined ? 'Отклонено' : 'Реванш'}</Button>
+<Button disabled={mode === 'p2p' && rematchSent} onClick={() => { if (mode === 'p2p') { const s = Math.floor(Math.random() * 1e9); rematchSeedRef.current = s; setRematchSent(true); setRematchDeclined(false); duelRef.current?.send({ type: 'REMATCH_OFFER', seed: s } as any) } else { initMatch() } }} className="font-display">{mode === 'p2p' && rematchSent ? 'Ожидаем ответ...' : mode === 'p2p' && rematchDeclined ? 'Отклонено' : 'Реванш'}</Button>
 <Button variant="outline" onClick={backToMenu} className="font-display">В меню</Button>
 </span>
 </article>
