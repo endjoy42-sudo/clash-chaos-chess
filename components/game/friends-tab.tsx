@@ -15,10 +15,35 @@ const [incoming, setIncoming] = useState<IncomingReq[]>([])
 const [unreadFrom, setUnreadFrom] = useState<string[]>([])
 const [privacy, setPrivacy] = useState<'everyone' | 'friends' | 'nobody'>('everyone')
 const [selectedFriend, setSelectedFriend] = useState<FriendItem | null>(null)
+const [viewingProfile, setViewingProfile] = useState<PlayerProfile | null>(null)
+const [loadingProfile, setLoadingProfile] = useState(false)
 const [chatFriend, setChatFriend] = useState<FriendItem | null>(null)
 const [dmList, setDmList] = useState<{ id: string; from: string; text: string; at: number }[]>([])
 const [dmInput, setDmInput] = useState('')
 const profileRef = useRef(profile); profileRef.current = profile
+useEffect(() => {
+if (!selectedFriend) {
+  setViewingProfile(null)
+  return
+}
+let alive = true
+setLoadingProfile(true)
+fetch(`/api/profile?id=${encodeURIComponent(selectedFriend.id)}`, { cache: 'no-store' })
+  .then((r) => r.json())
+  .then((d) => {
+    if (!alive) return
+    if (d.found && d.profile) {
+      setViewingProfile(d.profile)
+    } else {
+      setViewingProfile(null)
+    }
+  })
+  .catch(() => {})
+  .finally(() => {
+    if (alive) setLoadingProfile(false)
+  })
+return () => { alive = false }
+}, [selectedFriend])
 useEffect(() => {
 let alive = true
 async function syncSocial() {

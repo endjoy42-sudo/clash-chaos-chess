@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       streak: Number(body.streak !== undefined ? body.streak : (existing.streak || 0)),
       friends: body.friends || existing.friends || [],
       history: body.history || existing.history || [],
-      roleTag: body.roleTag !== undefined ? body.roleTag : (existing.roleTag || null),
+      roleTag: existing.roleTag !== undefined && existing.roleTag !== null ? existing.roleTag : (body.roleTag || null),
     }
     await kvSet(`profile:${id}`, clean)
     return NextResponse.json({ ok: true })
