@@ -135,37 +135,82 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
 
   const [trailPositions, setTrailPositions] = useState<{ x: number; y: number }[]>([])
   const trailRef = useRef<{ x: number; y: number }[]>([])
+  const lastPosRef = useRef<{ x: number; y: number } | null>(null)
   const isDragging = drag !== null && drag.moved
+  const [isCollapsing, setIsCollapsing] = useState(false)
+  const collapsePosRef = useRef<{ x: number; y: number } | null>(null)
+  const lastDragPieceRef = useRef<Piece | null>(null)
   const sandevistanEnabled = loadSettings().sandevistan !== false
 
+  const currentDragPiece = drag?.moved ? state.board[drag.sq] : null
+  if (currentDragPiece) {
+    lastDragPieceRef.current = currentDragPiece
+  }
+  const activeDragPiece = currentDragPiece || (isCollapsing ? lastDragPieceRef.current : null)
+
+  const prevDragRef = useRef(drag)
   useEffect(() => {
-    if (!isDragging || !sandevistanEnabled) {
-      trailRef.current = []
-      setTrailPositions([])
+    const prev = prevDragRef.current
+    prevDragRef.current = drag
+    if (prev?.moved && !drag && sandevistanEnabled) {
+      setIsCollapsing(true)
+      collapsePosRef.current = lastPosRef.current || { x: prev.x, y: prev.y }
+    } else if (drag?.moved) {
+      setIsCollapsing(false)
+    }
+  }, [drag, sandevistanEnabled])
+
+  useEffect(() => {
+    if (!sandevistanEnabled || (!isDragging && !isCollapsing)) {
+      if (!isCollapsing) {
+        trailRef.current = []
+        setTrailPositions([])
+      }
       return
     }
+
+    const cur = drag ? { x: drag.x, y: drag.y } : collapsePosRef.current
+    if (!cur) return
+    lastPosRef.current = cur
+
     if (trailRef.current.length === 0) {
-      trailRef.current = Array.from({ length: 5 }, () => ({ x: drag.x, y: drag.y }))
+      trailRef.current = Array.from({ length: 5 }, () => ({ x: cur.x, y: cur.y }))
     }
+
     let animId: number
     const updateTrail = () => {
-      const cur = dragRef.current ? { x: dragRef.current.x, y: dragRef.current.y } : null
-      if (!cur) return
+      const targetPos = drag ? { x: drag.x, y: drag.y } : collapsePosRef.current
+      if (!targetPos) return
+      lastPosRef.current = targetPos
+
       const trail = trailRef.current
-      let prev = cur
+      let prev = targetPos
+      let maxDist = 0
+
       for (let i = 0; i < trail.length; i++) {
         const target = prev
         const current = trail[i]
         current.x += (target.x - current.x) * 0.4
         current.y += (target.y - current.y) * 0.4
-        prev = { ...current }
+        maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
+        prev = { x: current.x, y: current.y }
       }
+
       setTrailPositions([...trail])
+
+      if (isCollapsing && maxDist < 1.0) {
+        setIsCollapsing(false)
+        trailRef.current = []
+        setTrailPositions([])
+        return
+      }
+
       animId = requestAnimationFrame(updateTrail)
     }
+
     animId = requestAnimationFrame(updateTrail)
     return () => cancelAnimationFrame(animId)
-  }, [isDragging, sandevistanEnabled])
+  }, [isDragging, isCollapsing, sandevistanEnabled, drag])
 
   const dragging = drag !== null
   useEffect(() => {

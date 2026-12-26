@@ -210,7 +210,7 @@ export function SettingsModal({
               />
             </label>
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
-              <span>Эффект Sandevistan (следы при перетаскивании)</span>
+              <span>Эффект Сандевистан</span>
               <input
                 type="checkbox"
                 checked={settings.sandevistan}
