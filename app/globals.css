@@ -210,3 +210,14 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-chaos-pop, .animate-target, .animate-deal, .animate-miner-pop, .animate-board-shake { animation: none; }
 }
+
+@keyframes chromaShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.role-tag-chroma {
+  background: linear-gradient(90deg, #ff2a85, #ff9900, #ffee00, #00e676, #00b0ff, #d500f9, #ff2a85);
+  background-size: 300% 300%;
+  animation: chromaShift 3s linear infinite;
+}

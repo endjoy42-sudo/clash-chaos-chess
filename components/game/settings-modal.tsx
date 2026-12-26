@@ -264,9 +264,17 @@ export function SettingsModal({
                           style={{ background: c }}
                         />
                       ))}
+                      <button
+                        type="button"
+                        onClick={() => setTagColor('chroma')}
+                        className={cn('h-6 px-2 rounded-full border-2 text-[10px] font-bold text-white transition role-tag-chroma', tagColor === 'chroma' ? 'border-white scale-105' : 'border-transparent')}
+                        title="Хрома"
+                      >
+                        🌈 Хрома
+                      </button>
                       <input
                         type="color"
-                        value={tagColor}
+                        value={tagColor.startsWith('#') ? tagColor : '#eab308'}
                         onChange={(e) => setTagColor(e.target.value)}
                         className="size-7 cursor-pointer rounded border border-border bg-popover"
                       />
