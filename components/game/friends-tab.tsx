@@ -198,13 +198,91 @@ return (
 )}
 {selectedFriend && (
 <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-<article className="w-full max-w-sm overflow-hidden rounded-2xl border-2 border-primary bg-card shadow-2xl">
-<div className="relative h-24 bg-gradient-to-r from-blue-950 via-indigo-900 to-purple-950"><button type="button" onClick={() => setSelectedFriend(null)} className="absolute top-2.5 right-2.5 rounded-full bg-black/60 p-1.5 text-white"><X className="size-4" /></button></div>
+<article className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-primary bg-card shadow-2xl">
+<div
+  className="relative h-28 w-full bg-gradient-to-r from-blue-950 via-indigo-900 to-purple-950 bg-cover bg-center"
+  style={viewingProfile?.customBanner ? { backgroundImage: `url(${viewingProfile.customBanner})` } : undefined}
+>
+  <button type="button" onClick={() => setSelectedFriend(null)} className="absolute top-2.5 right-2.5 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"><X className="size-4" /></button>
+</div>
 <div className="relative z-10 px-4 pb-4">
-<div className="-mt-9 flex items-end justify-between"><div className="relative z-20 rounded-2xl border-4 border-card bg-popover shadow-md"><UserAvatar avatar={selectedFriend.avatar} customAvatar={selectedFriend.customAvatar} size="lg" /></div><span className="rounded-lg border border-border bg-popover px-2.5 py-1 font-mono text-xs text-muted-foreground">{selectedFriend.id}</span></div>
-<h3 className="mt-2 font-display text-xl">{selectedFriend.name}</h3><p className="text-xs text-muted-foreground">{getArena(selectedFriend.rating)}</p>
-<div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-xl border border-border bg-popover/80 p-2.5 text-center"><Trophy className="mx-auto size-4 text-amber-400" /><strong className="mt-1 block font-display text-base">{selectedFriend.rating}</strong><small className="text-[10px] text-muted-foreground">Кубки</small></div><div className="rounded-xl border border-border bg-popover/80 p-2.5 text-center"><Crown className="mx-auto size-4 text-chaos" /><strong className="mt-1 block font-display text-base">{selectedFriend.rating}</strong><small className="text-[10px] text-muted-foreground">Эло</small></div></div>
-<div className="mt-4 flex gap-2"><Button className="flex-1 bg-emerald-500 font-display text-slate-950" onClick={() => { const f = selectedFriend; setSelectedFriend(null); onInvite(f) }}><Swords className="size-4" />Вызвать</Button><Button variant="outline" onClick={() => { const f = selectedFriend; setSelectedFriend(null); setChatFriend(f) }}><MessageSquare className="size-4" />ЛС</Button></div>
+<div className="-mt-10 flex items-end justify-between">
+  <div className="relative z-25 rounded-2xl border-4 border-card bg-popover shadow-md">
+    <UserAvatar avatar={viewingProfile?.avatar ?? selectedFriend.avatar} customAvatar={viewingProfile?.customAvatar ?? selectedFriend.customAvatar} size="lg" />
+  </div>
+  <span className="rounded-lg border border-border bg-popover px-2.5 py-1 font-mono text-xs text-muted-foreground">{selectedFriend.id}</span>
+</div>
+
+<div className="mt-2.5">
+  <h3 className="flex items-center gap-1.5 font-display text-xl text-foreground">
+    <span>{viewingProfile?.name ?? selectedFriend.name}</span>
+    {viewingProfile?.roleTag && (
+      <span
+        className={cn(
+          'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-wider',
+          viewingProfile.roleTag.color === 'chroma'
+            ? 'role-tag-chroma text-white shadow-[0_2px_4px_rgb(0_0_0/0.4)] border-white/30'
+            : 'border-current'
+        )}
+        style={
+          viewingProfile.roleTag.color !== 'chroma'
+            ? {
+                backgroundColor: `${viewingProfile.roleTag.color}25`,
+                borderColor: viewingProfile.roleTag.color,
+                color: viewingProfile.roleTag.color,
+              }
+            : undefined
+        }
+      >
+        {viewingProfile.roleTag.text}
+      </span>
+    )}
+  </h3>
+  <p className="text-xs text-muted-foreground">
+    {viewingProfile?.bio || getArena(viewingProfile?.trophies ?? selectedFriend.rating)}
+  </p>
+</div>
+
+<div className="mt-3 grid grid-cols-2 gap-2">
+  <div className="rounded-xl border border-border bg-popover/80 p-2.5 text-center">
+    <Trophy className="mx-auto size-4 text-amber-400" />
+    <strong className="mt-1 block font-display text-base">{viewingProfile?.trophies ?? selectedFriend.rating}</strong>
+    <small className="text-[10px] text-muted-foreground">Кубки</small>
+  </div>
+  <div className="rounded-xl border border-border bg-popover/80 p-2.5 text-center">
+    <Crown className="mx-auto size-4 text-chaos" />
+    <strong className="mt-1 block font-display text-base">{viewingProfile?.ratings?.chaos ?? selectedFriend.rating}</strong>
+    <small className="text-[10px] text-muted-foreground">Эло Хаос</small>
+  </div>
+</div>
+
+{viewingProfile && (
+  <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+    <div className="rounded-xl border border-border bg-popover/80 p-2">
+      <span className="block font-display text-sm text-emerald-400">{viewingProfile.wins}</span>
+      <span className="text-[10px] text-muted-foreground">Победы</span>
+    </div>
+    <div className="rounded-xl border border-border bg-popover/80 p-2">
+      <span className="block font-display text-sm text-rose-400">{viewingProfile.losses}</span>
+      <span className="text-[10px] text-muted-foreground">Поражения</span>
+    </div>
+    <div className="rounded-xl border border-border bg-popover/80 p-2">
+      <span className="block font-display text-sm text-amber-400">
+        {(viewingProfile.wins + viewingProfile.losses) > 0 ? Math.round((viewingProfile.wins / (viewingProfile.wins + viewingProfile.losses)) * 100) : 0}%
+      </span>
+      <span className="text-[10px] text-muted-foreground">Винрейт</span>
+    </div>
+  </div>
+)}
+
+{loadingProfile && (
+  <p className="mt-2 text-center text-[11px] text-muted-foreground animate-pulse">Загрузка актуального профиля...</p>
+)}
+
+<div className="mt-4 flex gap-2">
+  <Button className="flex-1 bg-emerald-500 font-display text-slate-950 hover:bg-emerald-400" onClick={() => { const f = selectedFriend; setSelectedFriend(null); onInvite(f) }}><Swords className="size-4" />Вызвать</Button>
+  <Button variant="outline" onClick={() => { const f = selectedFriend; setSelectedFriend(null); setChatFriend(f) }}><MessageSquare className="size-4" />ЛС</Button>
+</div>
 </div>
 </article>
 </section>
