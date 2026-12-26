@@ -500,32 +500,33 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         {overlay}
       </div>
 
-      {dragPiece && isDragging && sandevistanEnabled && trailPositions.map((pos, idx) => {
-        const color = idx === 0 ? '#06b6d4' : idx === 1 ? '#10b981' : idx === 2 ? '#eab308' : idx === 3 ? '#ec4899' : '#8b5cf6'
-        const opacity = 0.55 - idx * 0.09
+      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && trailPositions.map((pos, idx) => {
+        const colors = ['#d9ff00', '#00ff9d', '#00e5ff', '#651fff', '#ff007f']
+        const color = colors[idx] || '#ff007f'
+        const opacity = 0.72 - idx * 0.14
         return (
           <img
             key={idx}
-            src={pieceSrc(dragPiece)}
+            src={pieceSrc(activeDragPiece)}
             alt=""
             aria-hidden
             draggable={false}
-            className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none"
+            className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none mix-blend-screen"
             style={{
               left: pos.x,
               top: pos.y,
               width: sqSize * 1.08,
               height: sqSize * 1.08,
               opacity: Math.max(0.1, opacity),
-              filter: `drop-shadow(0 4px 2px rgb(0 0 0 / 0.25)) drop-shadow(0 0 8px ${color})`,
+              filter: `drop-shadow(0 4px 3px rgb(0 0 0 / 0.35)) drop-shadow(0 0 10px ${color})`,
             }}
           />
         )
       })}
 
-      {dragPiece && drag && (
+      {activeDragPiece && drag && (
         <img
-          src={pieceSrc(dragPiece) || '/placeholder.svg'}
+          src={pieceSrc(activeDragPiece) || '/placeholder.svg'}
           alt=""
           aria-hidden
           draggable={false}
