@@ -110,7 +110,33 @@ return (
 <div className="flex items-center gap-2 font-display text-xl text-outline"><Crown className="size-6 text-emerald-400" />ClashChaos</div>
 <button type="button" onClick={() => { setNewGameOpen(false); setTab('profile') }} className="flex w-full items-center gap-2.5 rounded-2xl border-2 border-border bg-card p-2.5 text-left transition hover:border-primary">
 <UserAvatar avatar={profile.avatar} customAvatar={profile.customAvatar} size="sm" />
-<span className="min-w-0 flex-1"><strong className="block truncate font-display text-sm">{profile.name}</strong><small className="text-xs text-amber-400">🏆 {profile.trophies} · 🔥 {profile.streak}</small></span>
+<span className="min-w-0 flex-1">
+<span className="flex items-center gap-1.5">
+<strong className="block truncate font-display text-sm">{profile.name}</strong>
+{profile.roleTag && (
+  <span
+    className={cn(
+      'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-wider shrink-0',
+      profile.roleTag.color === 'chroma'
+        ? 'role-tag-chroma text-white shadow-[0_2px_4px_rgb(0_0_0/0.4)] border-white/30'
+        : 'border-current'
+    )}
+    style={
+      profile.roleTag.color !== 'chroma'
+        ? {
+            backgroundColor: `${profile.roleTag.color}25`,
+            borderColor: profile.roleTag.color,
+            color: profile.roleTag.color,
+          }
+        : undefined
+    }
+  >
+    {profile.roleTag.text}
+  </span>
+)}
+</span>
+<small className="block text-xs text-amber-400">🏆 {profile.trophies} · 🔥 {profile.streak}</small>
+</span>
 </button>
 <nav className="space-y-1">
 {nav.map((n) => (<button key={n.id} type="button" onClick={() => { setNewGameOpen(false); setTab(n.id) }} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-display text-sm transition', tab === n.id ? 'bg-emerald-500/20 text-emerald-300' : 'text-muted-foreground hover:bg-card hover:text-foreground')}>{n.icon}{n.label}</button>))}

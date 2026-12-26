@@ -171,6 +171,27 @@ export function ProfileTab({
                 <h2 className="flex items-center gap-1.5 font-display text-xl text-foreground">
                   <span>{profile.name}</span>
                   <span className="rounded-md border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-sm">{flair}</span>
+                  {profile.roleTag && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-wider',
+                        profile.roleTag.color === 'chroma'
+                          ? 'role-tag-chroma text-white shadow-[0_2px_4px_rgb(0_0_0/0.4)] border-white/30'
+                          : 'border-current'
+                      )}
+                      style={
+                        profile.roleTag.color !== 'chroma'
+                          ? {
+                              backgroundColor: `${profile.roleTag.color}25`,
+                              borderColor: profile.roleTag.color,
+                              color: profile.roleTag.color,
+                            }
+                          : undefined
+                      }
+                    >
+                      {profile.roleTag.text}
+                    </span>
+                  )}
                 </h2>
                 <p className="text-xs text-muted-foreground">{profile.bio || '+ Добавь свой девиз в редактировании профиля'}</p>
               </>
