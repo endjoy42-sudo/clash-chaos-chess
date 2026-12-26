@@ -174,7 +174,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     lastPosRef.current = cur
 
     if (trailRef.current.length === 0) {
-      trailRef.current = Array.from({ length: 5 }, () => ({ x: cur.x, y: cur.y }))
+      trailRef.current = Array.from({ length: 9 }, () => ({ x: cur.x, y: cur.y }))
     }
 
     let animId: number
@@ -190,8 +190,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       for (let i = 0; i < trail.length; i++) {
         const target = prev
         const current = trail[i]
-        current.x += (target.x - current.x) * 0.4
-        current.y += (target.y - current.y) * 0.4
+        current.x += (target.x - current.x) * 0.22
+        current.y += (target.y - current.y) * 0.22
         maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
         prev = { x: current.x, y: current.y }
       }
@@ -501,24 +501,28 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       </div>
 
       {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && trailPositions.map((pos, idx) => {
-        const colors = ['#d9ff00', '#00ff9d', '#00e5ff', '#651fff', '#ff007f']
-        const color = colors[idx] || '#ff007f'
-        const opacity = 0.72 - idx * 0.14
+        const total = trailPositions.length || 9
+        const opacity = 0.85 - (idx / (total - 1 || 1)) * (0.85 - 0.15)
         return (
-          <img
+          <div
             key={idx}
-            src={pieceSrc(activeDragPiece)}
-            alt=""
-            aria-hidden
-            draggable={false}
             className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 transition-none mix-blend-screen"
             style={{
               left: pos.x,
               top: pos.y,
               width: sqSize * 1.08,
               height: sqSize * 1.08,
-              opacity: Math.max(0.1, opacity),
-              filter: `drop-shadow(0 4px 3px rgb(0 0 0 / 0.35)) drop-shadow(0 0 10px ${color})`,
+              opacity: Math.max(0.05, opacity),
+              background: 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)',
+              maskImage: `url(${pieceSrc(activeDragPiece)})`,
+              WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
+              maskSize: 'contain',
+              WebkitMaskSize: 'contain',
+              maskRepeat: 'no-repeat',
+              WebkitMaskRepeat: 'no-repeat',
+              maskPosition: 'center',
+              WebkitMaskPosition: 'center',
+              filter: `drop-shadow(0 0 10px #00ff88)`,
             }}
           />
         )
