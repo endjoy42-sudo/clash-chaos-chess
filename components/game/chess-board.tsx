@@ -133,7 +133,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const tryMoveRef = useRef(tryMove)
   tryMoveRef.current = tryMove
 
-  const [trailPositions, setTrailPositions] = useState<{ x: number; y: number }[]>([])
+  const trailRefs = useRef<(HTMLDivElement | null)[]>([])
   const trailRef = useRef<{ x: number; y: number }[]>([])
   const lastPosRef = useRef<{ x: number; y: number } | null>(null)
   const isDragging = drag !== null && drag.moved
@@ -164,7 +164,6 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     if (!sandevistanEnabled || (!isDragging && !isCollapsing)) {
       if (!isCollapsing) {
         trailRef.current = []
-        setTrailPositions([])
       }
       return
     }
@@ -194,14 +193,16 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         current.y += (target.y - current.y) * 0.22
         maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
         prev = { x: current.x, y: current.y }
-      }
 
-      setTrailPositions([...trail])
+        const el = trailRefs.current[i]
+        if (el) {
+          el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`
+        }
+      }
 
       if (isCollapsing && maxDist < 1.0) {
         setIsCollapsing(false)
         trailRef.current = []
-        setTrailPositions([])
         return
       }
 
