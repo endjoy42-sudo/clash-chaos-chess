@@ -1,7 +1,7 @@
 'use client'
 
 import { AlertTriangle, Hourglass, Sparkles, X } from 'lucide-react'
-import type { Dispatch } from 'react'
+import { useState, type Dispatch } from 'react'
 import { Button } from '@/components/ui/button'
 import { COLOR_NAME, findPiece, sqName } from '@/lib/chaos/board'
 import { CARD_MAP } from '@/lib/chaos/cards'
@@ -10,7 +10,7 @@ import { CHAOS_START, HAND_LIMIT } from '@/lib/chaos/engine'
 import type { GameAction } from '@/lib/chaos/reducer'
 import type { BuffKind, Color, GameState } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
-import { GameCard } from './game-card'
+import { GameCard, CARD_EMBLEMS, CARD_SLUG } from './game-card'
 
 const BUFF_LABEL: Record<BuffKind, string> = {
   ice_spirit: 'Ледяной удар',
@@ -90,6 +90,50 @@ export function TurnPanel({ state, inCheck, compact = false }: { state: GameStat
   )
 }
 
+function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; canPlay: boolean; isPending: boolean; onClick: () => void }) {
+  const cardId = card.id ?? card.cardId
+  const def = CARD_MAP[cardId] as { name: string; summary?: string; description?: string }
+  const Emblem = CARD_EMBLEMS[cardId] || Sparkles
+  const [imgIdx, setImgIdx] = useState(0)
+  const [allFailed, setAllFailed] = useState(false)
+  const slug = CARD_SLUG[cardId] || cardId
+  const sources = [`/cards/${cardId}.webp`, `https://royaleapi.com/${slug}.png`]
+
+  return (
+    <button
+      type="button"
+      disabled={!canPlay && !isPending}
+      onClick={onClick}
+      className="flex items-start gap-2 rounded-xl border-2 p-2 text-left transition active:scale-[0.98] disabled:opacity-45 border-border bg-popover hover:border-primary/65"
+    >
+      {!allFailed ? (
+        <img
+          src={`/cards/${card.id ?? card.cardId}.webp`}
+          alt={def?.name ?? cardId}
+          onError={() => {
+            if (imgIdx + 1 < sources.length) setImgIdx(imgIdx + 1)
+            else setAllFailed(true)
+          }}
+          className="h-11 w-9 shrink-0 object-contain"
+        />
+      ) : (
+        <span className="flex h-11 w-9 shrink-0 items-center justify-center rounded bg-popover border border-border">
+          <Emblem className="size-5 text-muted-foreground" />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-1">
+          <strong className="font-display text-xs text-foreground leading-tight">{def?.name ?? cardId}</strong>
+          <span className="shrink-0 rounded bg-chaos/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-chaos">{card.life}х</span>
+        </div>
+        <p className="whitespace-normal leading-tight text-[10.5px] text-muted-foreground mt-0.5">
+          {def?.description ?? def?.summary ?? 'Нажми для выбора'}
+        </p>
+      </div>
+    </button>
+  )
+}
+
 export function HandPanel({ state, canPlay, dispatch, myColor, hideOpponentHand, compact = false }: { state: GameState; canPlay: boolean; dispatch: Dispatch<GameAction>; myColor?: Color; hideOpponentHand?: boolean; compact?: boolean }) {
   const viewColor = hideOpponentHand && myColor ? myColor : state.turn
   const hand = state.hands[viewColor]
@@ -112,24 +156,14 @@ export function HandPanel({ state, canPlay, dispatch, myColor, hideOpponentHand,
                 </div>
               )
             }
-            const def = CARD_MAP[card.cardId] as { name: string; summary?: string; description?: string }
             return (
-              <button
+              <CompactCardButton
                 key={card.uid}
-                type="button"
-                disabled={!canPlay && state.pending?.uid !== card.uid}
+                card={card}
+                canPlay={canPlay}
+                isPending={state.pending?.uid === card.uid}
                 onClick={() => dispatch({ type: 'START_CARD', uid: card.uid })}
-                className={cn(
-                  'flex items-center justify-between gap-2 rounded-lg border-2 px-2.5 py-2 text-left transition active:scale-[0.98] disabled:opacity-45',
-                  state.pending?.uid === card.uid ? 'border-primary bg-primary/20 shadow-[0_0_12px_rgb(16_185_129/0.35)]' : 'border-border bg-popover hover:border-primary/60'
-                )}
-              >
-                <span className="min-w-0">
-                  <strong className="block truncate font-display text-xs text-foreground">{def.name}</strong>
-                  <small className="block truncate text-[10px] text-muted-foreground">{def.summary ?? def.description ?? 'Нажми для выбора'}</small>
-                </span>
-                <span className="shrink-0 rounded bg-chaos/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-chaos">{card.life}х</span>
-              </button>
+              />
             )
           })}
         </div>
