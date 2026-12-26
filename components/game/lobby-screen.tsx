@@ -20,8 +20,8 @@ onUpdateSettings: (patch: Partial<GameSettings>) => void
 onOpenSettings: () => void; onOpenSupport: () => void
 muted: boolean; onlineSearching: boolean; hostingCode: string | null; joinError: string | null
 onUpdateProfile: (patch: Partial<PlayerProfile>) => void; onToggleMute: () => void
-onStartOnline: () => void; onHostRoom: () => void; onJoinRoom: (code: string, oppInfo?: { playerId: string; name: string; avatar: string; customAvatar?: string; trophies: number }) => void; onCancelRoom: () => void
-onStartLocal: (sandbox: boolean) => void; onStartBot: (bot: BotProfile) => void; onStartCoach: () => void
+onStartOnline: () => void; onHostRoom: (side: 'w' | 'b' | 'random') => void; onJoinRoom: (code: string, oppInfo?: { playerId: string; name: string; avatar: string; customAvatar?: string; trophies: number }) => void; onCancelRoom: () => void
+onStartLocal: (sandbox: boolean) => void; onStartBot: (bot: BotProfile, side: 'w' | 'b' | 'random') => void; onStartCoach: () => void
 onOpenMatchReview: (match: SavedMatch) => void
 }
 const MODE_OPTIONS: { id: GameCategory; label: string; icon: React.ReactNode; times: { tc: TimeControlId; label: string }[] }[] = [
@@ -45,8 +45,10 @@ const invitedRef = useRef<string | null>(null)
 const [duelInvite, setDuelInvite] = useState<{ fromId: string; fromName: string; fromAvatar: string; code: string; at: number } | null>(null)
 const [incomingCount, setIncomingCount] = useState(0)
 const profileRef = useRef(profile); profileRef.current = profile
-const [selectedBot, setSelectedBot] = useState<BotProfile>(BOTS[1])
+const [selectedBotIndex, setSelectedBotIndex] = useState<number>(0)
 const [botElo, setBotElo] = useState<number>(1150)
+const [botColorChoice, setBotColorChoice] = useState<'w' | 'b' | 'random'>('w')
+const [hostColorChoice, setHostColorChoice] = useState<'w' | 'b' | 'random'>('w')
 const isRoyale = (settings.uiTheme ?? 'royale') === 'royale';
   const ratings = profile.ratings ?? { bullet: 800, blitz: 800, rapid: 800, chaos: profile.trophies }
 useEffect(() => {
@@ -195,7 +197,17 @@ return (
 <div className="grid grid-cols-2 gap-2.5">
 <button type="button" onClick={() => onStartLocal(false)} className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-popover p-3.5 font-display text-xs"><Gamepad2 className="size-4 text-primary" />На одном экране</button>
 <button type="button" onClick={() => onStartLocal(true)} className="flex items-center justify-center gap-2 rounded-2xl border border-chaos/50 bg-chaos/15 p-3.5 font-display text-xs text-chaos"><FlaskConical className="size-4" />Песочница карт</button>
-<button type="button" onClick={onHostRoom} className="col-span-2 flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3 font-display text-xs text-emerald-300"><Swords className="size-4" />Создать комнату по коду</button>
+<div className="col-span-2 space-y-2 rounded-2xl border border-border bg-popover p-3">
+<span className="block font-display text-xs text-muted-foreground">Цвет создания комнаты</span>
+<div className="grid grid-cols-3 gap-2">
+<button type="button" onClick={() => setHostColorChoice('w')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'w' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚪ Белые</button>
+<button type="button" onClick={() => setHostColorChoice('random')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'random' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>🎲 Случайно</button>
+<button type="button" onClick={() => setHostColorChoice('b')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'b' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚫ Чёрные</button>
+</div>
+<Button onClick={() => onHostRoom(hostColorChoice)} className="w-full flex items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 py-2.5 font-display text-xs text-emerald-300">
+<Swords className="size-4" />Создать комнату по коду
+</Button>
+</div>
 <div className="col-span-2 flex gap-2"><input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="Код комнаты друга" className="min-w-0 flex-1 rounded-xl border border-border bg-popover px-3 font-mono text-base outline-none focus:border-primary" /><Button className="font-display" onClick={() => joinCode.trim().length === 6 && onJoinRoom(joinCode)}>Войти</Button></div>
 </div>
 )}
@@ -204,21 +216,48 @@ return (
 {tab === 'bots' && (
 <section className="space-y-3">
 <h2 className="font-display text-xl">Выбери бота-соперника</h2>
-<div className="rounded-2xl border border-border bg-card p-3 space-y-2">
-<div className="flex justify-between text-xs"><span>Сила бота (Эло)</span><strong className="font-display text-amber-300">{botElo}</strong></div>
-<input type="range" min={250} max={2600} step={50} value={botElo} onChange={(e) => setBotElo(Number(e.target.value))} className="w-full accent-emerald-400" />
-</div>
-{BOTS.map((bot) => (
-<div key={bot.id} className={cn('flex items-center gap-3 rounded-2xl border-2 p-3', selectedBot.id === bot.id ? 'border-emerald-400 bg-card' : 'border-border bg-card/70')}>
+{BOTS.slice(0, 4).map((bot, idx) => (
+<div key={bot.id} role="button" tabIndex={0} onClick={() => setSelectedBotIndex(idx)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedBotIndex(idx) }} className={cn('flex items-center gap-3 rounded-2xl border-2 p-3 cursor-pointer transition', selectedBotIndex === idx ? 'border-emerald-400 bg-card' : 'border-border bg-card/70')}>
 <BotPortrait botId={bot.id} />
-<button type="button" onClick={() => { setSelectedBot(bot); setBotElo(bot.rating) }} className="min-w-0 flex-1 text-left"><strong className="block font-display text-sm">{bot.name}</strong><small className="text-xs text-muted-foreground">{bot.title}</small></button>
+<span className="min-w-0 flex-1 text-left"><strong className="block font-display text-sm">{bot.name}</strong><small className="text-xs text-muted-foreground">{bot.title}</small></span>
 <span className="rounded-lg bg-popover px-2 py-1 font-mono text-xs font-bold text-amber-300">{bot.rating}</span>
 </div>
 ))}
-<Button onClick={() => onStartBot(makeCustomBot(selectedBot, botElo))} size="lg" className="cr-btn-green h-13 w-full rounded-2xl font-display text-base">Играть против {selectedBot.name} ({botElo})</Button>
+<div role="button" tabIndex={0} onClick={() => setSelectedBotIndex(4)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedBotIndex(4) }} className={cn('rounded-2xl border-2 p-3 space-y-2 cursor-pointer transition', selectedBotIndex === 4 ? 'border-emerald-400 bg-card' : 'border-border bg-card/70')}>
+<div className="flex items-center justify-between">
+<span className="flex items-center gap-2.5">
+<div className="flex size-10 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 font-display text-lg">🤖</div>
+<div>
+<strong className="block font-display text-sm">Свой бот</strong>
+<small className="text-xs text-muted-foreground">Ручной выбор Эло</small>
+</div>
+</span>
+<span className="rounded-lg bg-popover px-2 py-1 font-mono text-xs font-bold text-amber-300">{botElo} Эло</span>
+</div>
+{selectedBotIndex === 4 && (
+<div className="space-y-1 pt-1" onClick={(e) => e.stopPropagation()}>
+<div className="flex justify-between text-xs text-muted-foreground"><span>Сложность (Эло)</span><span>{botElo}</span></div>
+<input type="range" min={250} max={2600} step={50} value={botElo} onChange={(e) => setBotElo(Number(e.target.value))} className="w-full accent-emerald-400" />
+</div>
+)}
+</div>
+<div className="space-y-2 rounded-2xl border border-border bg-card p-3">
+<span className="block font-display text-xs text-muted-foreground">Выбор цвета стороны</span>
+<div className="grid grid-cols-3 gap-2">
+<button type="button" onClick={() => setBotColorChoice('w')} className={cn('rounded-xl border-2 py-2 font-display text-xs', botColorChoice === 'w' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-popover')}>⚪ Белые</button>
+<button type="button" onClick={() => setBotColorChoice('random')} className={cn('rounded-xl border-2 py-2 font-display text-xs', botColorChoice === 'random' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-popover')}>🎲 Случайно</button>
+<button type="button" onClick={() => setBotColorChoice('b')} className={cn('rounded-xl border-2 py-2 font-display text-xs', botColorChoice === 'b' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-popover')}>⚫ Чёрные</button>
+</div>
+</div>
+<Button onClick={() => {
+const activeBot = selectedBotIndex < 4 ? BOTS[selectedBotIndex] : makeCustomBot(BOTS[1], botElo);
+onStartBot(activeBot, botColorChoice);
+}} size="lg" className="cr-btn-green h-13 w-full rounded-2xl font-display text-base">
+Играть против {selectedBotIndex < 4 ? BOTS[selectedBotIndex].name : `Своего бота (${botElo})`}
+</Button>
 </section>
 )}
-{tab === 'friends' && <FriendsTab profile={profile} onUpdate={onUpdateProfile} onInvite={(f) => { if (hostingCode) onCancelRoom(); invitedRef.current = f.id; setInvitedFriendId(f.id); setTab('play'); setTimeout(() => onHostRoom(), 50) }} />}
+{tab === 'friends' && <FriendsTab profile={profile} onUpdate={onUpdateProfile} onInvite={(f) => { if (hostingCode) onCancelRoom(); invitedRef.current = f.id; setInvitedFriendId(f.id); setTab('play'); setTimeout(() => onHostRoom('w'), 50) }} />}
 {tab === 'profile' && <ProfileTab profile={profile} arenaName={arenaName} onUpdate={onUpdateProfile} onReview={onOpenMatchReview} />}
 {tab === 'more' && (
 <section className="space-y-3">
