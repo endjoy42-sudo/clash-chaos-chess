@@ -341,10 +341,12 @@ return (
 <MatchChatPanel messages={chatMessages} onSend={sendChat} className="hidden h-[560px] w-64 shrink-0 xl:flex" />
 )}
 <article className={cn("mx-auto flex w-full max-w-[640px] flex-col gap-2 lg:mx-0 lg:w-[min(calc(100dvh-11rem),46rem)] lg:max-w-none lg:flex-none", shaking && "animate-board-shake")} onAnimationEnd={() => setShaking(false)}>
-{coachTip && (() => {
+{coachMode && !gameEnded && (
+<div className="flex min-h-[76px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-3 py-2 text-xs shadow-sm">
+{coachTip ? (() => {
 const tip = coachTip
 return (
-<div className="flex items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-3 py-2 text-xs shadow-sm">
+<>
 <span className="flex min-w-0 items-center gap-2.5">
 <CoachKingAvatar mood={tip.mood} />
 <span className="min-w-0">
@@ -355,9 +357,16 @@ return (
 {tip.bestMove && state.turn === myColor && (
 <Button size="sm" className="shrink-0 bg-amber-400 font-display text-xs text-slate-950 hover:bg-amber-300" onClick={() => setCoachHintSquares([tip.bestMove!.from, tip.bestMove!.to])}>Показать</Button>
 )}
-</div>
+</>
 )
-})()}
+})() : (
+<span className="flex items-center gap-2.5 text-muted-foreground">
+<CoachKingAvatar mood="happy" />
+<span className="block leading-snug">Совет Короля думает...</span>
+</span>
+)}
+</div>
+)}
 {mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
 <MoveStrip log={state.log} />
 <PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} />

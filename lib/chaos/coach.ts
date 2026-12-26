@@ -292,7 +292,7 @@ export function getLiveCoachAdvice(state: GameState): CoachTip {
   const me = state.turn
   const enemy: Color = me === 'w' ? 'b' : 'w'
   const checked = inCheck(state.board, me)
-  const { move: bestMove } = findBestMoveSearch(state, 2)
+  const { move: bestMove } = findBestMoveSearch(state, 1)
 
   if (checked) {
     return {
