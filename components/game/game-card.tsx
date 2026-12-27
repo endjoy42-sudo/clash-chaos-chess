@@ -2,15 +2,15 @@
 
 import {
   Axe, Barrel, Bomb, BowArrow, ChessKnight, ChessQueen, Crosshair, Crown,
-  Droplet, Flame, FlipHorizontal2, Footprints, Ghost, Hammer, Hourglass,
-  Moon, Pickaxe, ShieldPlus, Skull, Snowflake, Sparkles,
+  Droplet, Footprints, Ghost, Hammer, HandFist, Hourglass,
+  Logs, MirrorRectangular, Moon, Pickaxe, Shield, ShieldPlus, Skull, Snowflake, Sparkles,
   Sword, Undo2, Users, WandSparkles, Wind, Zap,
 } from 'lucide-react'
 import { useId, useState, type ComponentType } from 'react'
 import { CARD_MAP, RARITY_LABEL } from '@/lib/chaos/cards'
 import type { CardId, Rarity } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
-import { CrInfernoDragonIcon, CrValkyrieAxeIcon } from './cr-icons'
+import { CrFishermanAnchorIcon, CrInfernoDragonIcon, CrPhoenixIcon, CrValkyrieAxeIcon } from './cr-icons'
 
 const CR_CDN = 'https://royaleapi.com'
 
@@ -59,19 +59,19 @@ export const CARD_EMBLEMS: Record<CardId, CardEmblem> = {
   tornado: Wind,
   ice_spirit: Snowflake,
   graveyard: Skull,
-  hog_rider: Zap,
+  hog_rider: ChessKnight,
   inferno_dragon: CrInfernoDragonIcon,
-  fisherman: Zap,
-  berserker: Flame,
-  goblin_giant: Sword,
+  fisherman: CrFishermanAnchorIcon,
+  berserker: Axe,
+  goblin_giant: HandFist,
   three_musketeers: Users,
-  phoenix: Flame,
+  phoenix: CrPhoenixIcon,
   valkyrie: CrValkyrieAxeIcon,
-  the_log: Hammer,
+  the_log: Logs,
   goblin_curse: Sparkles,
   barbarian_barrel: Barrel,
   guard_shields: ShieldPlus,
-  royal_recruits: Users,
+  royal_recruits: Shield,
   bandit_dash: Footprints,
   miner: Pickaxe,
   elixir_golem: Droplet,
@@ -86,7 +86,7 @@ export const CARD_EMBLEMS: Record<CardId, CardEmblem> = {
   magic_archer: BowArrow,
   boss_bandit: Undo2,
   elixir_collector: Hourglass,
-  mirror: FlipHorizontal2,
+  mirror: MirrorRectangular,
   mighty_miner: Bomb,
   little_prince: Crown,
   skeleton_king: Skull,
@@ -160,12 +160,13 @@ export function GameCard({ cardId, life, selected, disabled, onClick, size = 'md
               <span
                 aria-hidden
                 className={cn(
-                  'flex items-center justify-center rounded-full border-2 border-foreground/70 shadow-md',
+                  'relative flex items-center justify-center overflow-hidden rounded-xl border-2 border-white/65 ring-1 ring-black/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_3px_8px_rgb(0_0_0/0.55)]',
                   size === 'md' ? 'size-15' : 'size-10',
                 )}
-                style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${rc} 55%, white), ${rc} 60%)` }}
+                style={{ background: `radial-gradient(circle at 35% 25%, color-mix(in srgb, ${rc} 60%, white), ${rc} 58%, color-mix(in srgb, ${rc} 65%, black))` }}
               >
-                <Emblem className={cn('text-white', size === 'md' ? 'size-8' : 'size-5')} strokeWidth={2.4} />
+                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/35 to-transparent" />
+                <Emblem className={cn('relative text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]', size === 'md' ? 'size-8' : 'size-5')} strokeWidth={2.4} />
               </span>
             )}
           </span>
