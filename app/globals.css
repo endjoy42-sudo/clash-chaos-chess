@@ -173,11 +173,26 @@
   0% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.06); }
   100% { transform: translate(0, 0) scale(1); }
 }
+@keyframes piece-glide-crimson {
+  0% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.02); filter: brightness(1.9) saturate(1.8) sepia(.25); }
+  55% { transform: translate(calc(var(--dx, 0px) * .12), calc(var(--dy, 0px) * .12)) scale(.94); filter: brightness(1.25) saturate(1.5); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1) saturate(1); }
+}
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(6px) scale(0.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-piece-glide { animation: piece-glide 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards; will-change: transform; }
+.animate-piece-glide-crimson { animation: piece-glide-crimson 220ms cubic-bezier(0.9, 0, 0.1, 1) forwards; will-change: transform, filter; }
+@keyframes king-crimson-pulse {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes king-crimson-shock {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.45); }
+  55% { opacity: .85; transform: translate(-50%, -50%) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
 .animate-panel-in { animation: panel-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 * { -webkit-tap-highlight-color: transparent; }

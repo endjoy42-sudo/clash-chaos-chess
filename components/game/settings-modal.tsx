@@ -61,6 +61,44 @@ function SandevistanPreview() {
   )
 }
 
+function KingCrimsonPreview() {
+  return (
+    <svg
+      viewBox="0 0 96 60"
+      className="h-12 w-[76px] shrink-0 overflow-hidden rounded-lg border border-red-400/50 shadow-[0_0_14px_rgba(220,38,38,0.28)]"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="king-crimson-bg" x1="0" y1="0" x2="96" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#16080B" />
+          <stop offset=".55" stopColor="#3A0A11" />
+          <stop offset="1" stopColor="#19090B" />
+        </linearGradient>
+      </defs>
+      <rect width="96" height="60" fill="url(#king-crimson-bg)" />
+      <path d="M0 13H96M0 27H96M0 41H96M0 55H96M12 0V60M24 0V60M36 0V60M48 0V60M60 0V60M72 0V60M84 0V60" stroke="#FECACA" strokeOpacity=".10" />
+      <circle cx="16" cy="45" r="7" fill="none" stroke="#ff2a55" strokeWidth="1.8" />
+      <path d="M12 41L20 49M20 41L12 49" stroke="#991b1b" strokeWidth="1.4" strokeLinecap="round" />
+      {[
+        { x: 27, y: 38, scale: .34, color: '#991b1b' },
+        { x: 36, y: 35, scale: .42, color: '#a91c27' },
+        { x: 45, y: 31, scale: .50, color: '#dc2626' },
+        { x: 54, y: 27, scale: .58, color: '#dc2626' },
+        { x: 63, y: 23, scale: .66, color: '#991b1b' },
+        { x: 72, y: 19, scale: .74, color: '#dc2626' },
+        { x: 81, y: 15, scale: .82, color: '#991b1b' },
+      ].map(({ x, y, scale, color }, i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${scale})`} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="24" cy="8" r="4" stroke="#ff2a55" />
+          <path d="M21 14H27C27 17 27 19 29.5 21.5L34 30C35 32 34 33 32 33H16C14 33 13 32 14 30L18.5 21.5C21 19 21 17 21 14Z" stroke="#fde047" strokeOpacity=".72" />
+          <path d="M15 34H33C35 34 36 36 35 38H13C12 36 13 34 15 34Z" />
+        </g>
+      ))}
+      <path d="M18 45L78 23" stroke="#ff2a55" strokeWidth=".8" strokeLinecap="round" strokeDasharray="2 4" opacity=".45" />
+    </svg>
+  )
+}
+
 export function SettingsModal({
   open,
   onClose,
@@ -228,21 +266,36 @@ export function SettingsModal({
               </article>
 
               <article className="space-y-2 border-t border-border pt-3">
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-popover/60 p-3">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <SandevistanPreview />
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-foreground">Эффект Сандевистан</span>
-                      <small className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">Неоновый след при движении</small>
-                    </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={settings.sandevistan}
-                    onChange={(e) => onChange({ sandevistan: e.target.checked })}
-                    className="size-4 accent-amber-400"
-                  />
-                </label>
+                <strong className="block font-display text-sm">Анимация движения фигур</strong>
+                <div className="grid grid-cols-1 gap-2">
+                  {[
+                    { id: 'standard' as const, title: 'Стандартный', desc: 'Обычный плавный ход', preview: null },
+                    { id: 'sandevistan' as const, title: 'Эффект Сандевистан', desc: 'Неоновый след при движении', preview: <SandevistanPreview /> },
+                    { id: 'king_crimson' as const, title: 'Вырезанное время (King Crimson)', desc: 'Багровые раскадровки и скачок', preview: <KingCrimsonPreview /> },
+                  ].map((mode) => {
+                    const active = (settings.movementEffect ?? (settings.sandevistan ? 'sandevistan' : 'standard')) === mode.id
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => onChange({ movementEffect: mode.id, sandevistan: mode.id === 'sandevistan' })}
+                        className={cn(
+                          'flex min-h-16 w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition',
+                          active ? 'border-primary bg-primary/15' : 'border-border bg-popover/60',
+                        )}
+                      >
+                        {mode.preview ?? (
+                          <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-white/20 bg-slate-800/80 text-lg text-white" aria-hidden="true">♟</span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-foreground">{mode.title}</span>
+                          <small className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">{mode.desc}</small>
+                        </span>
+                        <span className={cn('size-4 shrink-0 rounded-full border-2', active ? 'border-primary bg-primary' : 'border-muted-foreground')} />
+                      </button>
+                    )
+                  })}
+                </div>
               </article>
             </>
           )}
