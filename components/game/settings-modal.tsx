@@ -1,5 +1,5 @@
 'use client'
-import { ImagePlus, Palette, Trash2, X } from 'lucide-react'
+import { Footprints, ImagePlus, Palette, Trash2, X } from 'lucide-react'
 import { useRef, useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { ARENA_BACKGROUNDS, type ArenaBgId, BOARD_THEMES, type BoardThemeId, FLAIRS, type GameSettings, SOUND_THEMES } from '@/lib/chaos/settings'
@@ -174,7 +174,12 @@ export function SettingsModal({
 
               <article className="space-y-2 border-t border-border pt-3">
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
-                  <span>Эффект Сандевистан</span>
+                  <span className="flex items-center gap-2">
+                    <span className="flex size-7 items-center justify-center rounded-full border border-amber-300/70 bg-amber-400/15 text-amber-300" aria-hidden="true">
+                      <Footprints className="size-4" strokeWidth={2.5} />
+                    </span>
+                    <span>Эффект Сандевистан</span>
+                  </span>
                   <input
                     type="checkbox"
                     checked={settings.sandevistan}

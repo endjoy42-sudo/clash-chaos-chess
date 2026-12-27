@@ -63,3 +63,34 @@ export function CrElixirIcon({ className = 'size-5' }: { className?: string }) {
     </svg>
   )
 }
+
+export function CrValkyrieAxeIcon({ className = 'size-8' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none">
+      <path d="M21 18L27 15L31 42L25 44L21 18Z" fill="#A76526" stroke="#4A2500" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M23 22L29 19L30 28L24 31L23 22Z" fill="#C58A42" />
+      <path d="M24 16C16 15 10 19 7 25C12 26 16 24 19 22C16 28 17 33 21 36C24 29 25 23 24 16Z" fill="#CBD5E1" stroke="#334155" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M24 16C32 15 38 19 41 25C36 26 32 24 29 22C32 28 31 33 27 36C24 29 23 23 24 16Z" fill="#E2E8F0" stroke="#334155" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M9 24L19 21M39 24L29 21" stroke="#F8FAFC" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="24" cy="17" r="4" fill="#F59E0B" stroke="#4A2500" strokeWidth="2.5" />
+    </svg>
+  )
+}
+
+export function CrInfernoDragonIcon({ className = 'size-8' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none">
+      <path d="M5 27C11 23 16 24 21 27C16 29 12 32 8 37L5 27Z" fill="#FB923C" stroke="#7C2D12" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M8 27C13 25 17 26 20 29C16 30 13 32 10 34L8 27Z" fill="#FEF08A" />
+      <path d="M17 12L24 7L34 11L40 20L35 32L29 36H20L13 30L12 19L17 12Z" fill="#EF4444" stroke="#5C1D12" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M18 13L24 10L31 12L35 18L31 20L18 18L14 20L14 16L18 13Z" fill="#F97316" />
+      <path d="M15 17L9 13L12 21L16 22L15 17Z" fill="#FACC15" stroke="#7C2D12" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M33 17L40 12L37 22L32 23L33 17Z" fill="#FACC15" stroke="#7C2D12" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M19 20H31V27H19V20Z" fill="#1E293B" stroke="#451A03" strokeWidth="2.5" />
+      <circle cx="25" cy="23.5" r="4.5" fill="#38BDF8" stroke="#075985" strokeWidth="2" />
+      <circle cx="26" cy="23" r="1.8" fill="#FEF3C7" />
+      <path d="M31 23H38" stroke="#FDE047" strokeWidth="3" strokeLinecap="round" />
+      <path d="M37 21L44 19M37 24L43 27" stroke="#FB923C" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
