@@ -1,10 +1,51 @@
 'use client'
-import { Footprints, ImagePlus, Palette, Trash2, X } from 'lucide-react'
+import { ImagePlus, Palette, Trash2, X } from 'lucide-react'
 import { useRef, useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { ARENA_BACKGROUNDS, type ArenaBgId, BOARD_THEMES, type BoardThemeId, FLAIRS, type GameSettings, SOUND_THEMES } from '@/lib/chaos/settings'
 import { compressImage, loadProfile, saveProfile, type PlayerProfile } from '@/lib/chaos/storage'
 import { cn } from '@/lib/utils'
+
+function SandevistanPreview() {
+  return (
+    <svg
+      viewBox="0 0 96 60"
+      className="h-12 w-[76px] shrink-0 overflow-hidden rounded-lg border border-cyan-200/50 shadow-[0_0_14px_rgba(45,212,191,0.25)]"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="sandevistan-bg" x1="0" y1="0" x2="96" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#17133B" />
+          <stop offset="0.52" stopColor="#102A4A" />
+          <stop offset="1" stopColor="#12352D" />
+        </linearGradient>
+        <linearGradient id="sandevistan-trail" x1="12" y1="42" x2="79" y2="18" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#A855F7" />
+          <stop offset="0.5" stopColor="#22D3EE" />
+          <stop offset="1" stopColor="#A3E635" />
+        </linearGradient>
+        <filter id="sandevistan-glow" x="-30%" y="-60%" width="160%" height="220%">
+          <feGaussianBlur stdDeviation="2.2" />
+        </filter>
+      </defs>
+      <rect width="96" height="60" fill="url(#sandevistan-bg)" />
+      <path d="M0 13H96M0 27H96M0 41H96M0 55H96M12 0V60M24 0V60M36 0V60M48 0V60M60 0V60M72 0V60M84 0V60" stroke="#7DD3FC" strokeOpacity=".12" />
+      <path d="M0 14H12V28H0ZM24 28H36V42H24ZM48 14H60V28H48ZM72 28H84V42H72Z" fill="#67E8F9" fillOpacity=".12" />
+      <path d="M10 43C25 39 28 30 39 31C51 32 56 23 72 23" stroke="#A855F7" strokeWidth="9" strokeLinecap="round" opacity=".5" filter="url(#sandevistan-glow)" />
+      <path d="M10 43C25 39 28 30 39 31C51 32 56 23 72 23" stroke="url(#sandevistan-trail)" strokeWidth="4" strokeLinecap="round" opacity=".8" />
+      <path d="M12 48L25 43M18 53L31 47M31 37L42 33M43 29L54 25M56 31L67 27" stroke="#A5F3FC" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
+      <path d="M22 39L26 32L31 29L30 25L34 20L39 21L42 25L38 27L37 31L42 35L44 40H22Z" fill="#C084FC" opacity=".42" />
+      <path d="M37 34L41 27L46 24L45 20L49 15L54 16L57 20L53 22L52 26L57 30L59 35H37Z" fill="#67E8F9" opacity=".55" />
+      <path d="M53 29L57 22L62 19L61 15L65 10L70 11L73 15L69 17L68 21L73 25L75 30H53Z" fill="#A3E635" opacity=".62" />
+      <path d="M67 31L71 24L76 21L75 17L79 12L84 13L87 17L83 19L82 23L87 27L89 32H67Z" fill="#F0FDFA" stroke="#A3E635" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M79 12L77 8M84 13L87 10" stroke="#D9F99D" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="80" cy="18" r="1" fill="#172554" />
+      <path d="M5 8H25M70 49H91" stroke="#22D3EE" strokeWidth="1" opacity=".65" />
+      <circle cx="11" cy="8" r="1.4" fill="#A855F7" />
+      <circle cx="87" cy="49" r="1.4" fill="#A3E635" />
+    </svg>
+  )
+}
 
 export function SettingsModal({
   open,
@@ -173,12 +214,13 @@ export function SettingsModal({
               </article>
 
               <article className="space-y-2 border-t border-border pt-3">
-                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
-                  <span className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-full border border-amber-300/70 bg-amber-400/15 text-amber-300" aria-hidden="true">
-                      <Footprints className="size-4" strokeWidth={2.5} />
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-popover/60 p-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <SandevistanPreview />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-foreground">Эффект Сандевистан</span>
+                      <small className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">Неоновый след при движении</small>
                     </span>
-                    <span>Эффект Сандевистан</span>
                   </span>
                   <input
                     type="checkbox"
