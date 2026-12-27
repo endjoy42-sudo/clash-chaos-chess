@@ -3,6 +3,7 @@ export type ArenaBgId = 'default' | 'castle' | 'elixir' | 'legendary' | 'custom'
 export type TimeControlId = 'none' | '1m' | '3m' | '10m'
 export type SoundThemeId = 'arena' | 'classic' | 'arcade'
 export type UiThemeId = 'royale' | 'legacy'
+export type MovementEffectId = 'standard' | 'sandevistan' | 'king_crimson'
 
 export interface GameSettings {
   uiTheme: UiThemeId
@@ -16,6 +17,7 @@ export interface GameSettings {
   autoQueen: boolean
   premoves: boolean
   sandevistan: boolean
+  movementEffect: MovementEffectId
   timeControl: TimeControlId
   modeCategory: 'chaos' | 'bullet' | 'blitz' | 'rapid'
   soundTheme: SoundThemeId
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoQueen: false,
   premoves: true,
   sandevistan: true,
+  movementEffect: 'sandevistan',
   timeControl: 'none',
   modeCategory: 'chaos',
   soundTheme: 'arena',

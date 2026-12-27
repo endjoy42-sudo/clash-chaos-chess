@@ -141,7 +141,14 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const [isCollapsing, setIsCollapsing] = useState(false)
   const collapsePosRef = useRef<{ x: number; y: number } | null>(null)
   const lastDragPieceRef = useRef<Piece | null>(null)
-  const sandevistanEnabled = loadSettings().sandevistan !== false
+  const settings = loadSettings()
+  const movementEffect = settings.movementEffect ?? (settings.sandevistan ? 'sandevistan' : 'standard')
+  const motionEnabled = movementEffect !== 'standard'
+  const isKingCrimson = movementEffect === 'king_crimson'
+  const isSandevistan = movementEffect === 'sandevistan'
+  const [kingPulse, setKingPulse] = useState(false)
+  const [kingStart, setKingStart] = useState<{ x: number; y: number } | null>(null)
+  const [kingTarget, setKingTarget] = useState<{ x: number; y: number } | null>(null)
 
   const currentDragPiece = drag?.moved ? state.board[drag.sq] : null
   if (currentDragPiece) {
@@ -153,16 +160,24 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   useEffect(() => {
     const prev = prevDragRef.current
     prevDragRef.current = drag
-    if (prev?.moved && !drag && sandevistanEnabled) {
+    if (prev?.moved && !drag && motionEnabled) {
       setIsCollapsing(true)
       collapsePosRef.current = lastPosRef.current || { x: prev.x, y: prev.y }
     } else if (drag?.moved) {
       setIsCollapsing(false)
     }
-  }, [drag, sandevistanEnabled])
+  }, [drag, motionEnabled])
 
   useEffect(() => {
-    if (!sandevistanEnabled || (!isDragging && !isCollapsing)) {
+    if (!isKingCrimson || !drag?.moved) return
+    setKingPulse(true)
+    setKingStart({ x: drag.startX, y: drag.startY })
+    const timer = window.setTimeout(() => setKingPulse(false), 250)
+    return () => window.clearTimeout(timer)
+  }, [isKingCrimson, drag?.moved])
+
+  useEffect(() => {
+    if (!motionEnabled || (!isDragging && !isCollapsing)) {
       if (!isCollapsing) {
         trailRef.current = []
       }
@@ -173,8 +188,9 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     if (!cur) return
     lastPosRef.current = cur
 
+    const trailLength = isKingCrimson ? 7 : 9
     if (trailRef.current.length === 0) {
-      trailRef.current = Array.from({ length: 9 }, () => ({ x: cur.x, y: cur.y }))
+      trailRef.current = Array.from({ length: trailLength }, () => ({ x: cur.x, y: cur.y }))
     }
 
     let animId: number
@@ -228,7 +244,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
 
     animId = requestAnimationFrame(updateTrail)
     return () => cancelAnimationFrame(animId)
-  }, [isDragging, isCollapsing, sandevistanEnabled, drag])
+  }, [isDragging, isCollapsing, motionEnabled, isKingCrimson, drag])
 
   const dragging = drag !== null
   useEffect(() => {
@@ -251,7 +267,17 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       setDrag(null)
       if (!d?.moved) return
       const target = squareFromPoint(e.clientX, e.clientY)
-      if (target !== null && target !== d.sq) { skipNextGlideRef.current = true; tryMoveRef.current(d.sq, target) }
+      if (target !== null && target !== d.sq) {
+        if (isKingCrimson) {
+          setKingTarget({ x: e.clientX, y: e.clientY })
+          window.setTimeout(() => {
+            setKingTarget(null)
+            setKingStart(null)
+          }, 300)
+        }
+        skipNextGlideRef.current = true
+        tryMoveRef.current(d.sq, target)
+      }
     }
     window.addEventListener('pointermove', onMoveEvt)
     window.addEventListener('pointerup', onUp)
@@ -469,6 +495,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                   buffed={piece.id === buffedId}
                   onPuddle={!!puddle}
                   ghost={drag?.moved === true && drag.sq === sq}
+                  movementEffect={movementEffect}
                   glide={isMovedTo ? { dx: glideDx, dy: glideDy, key: `${state.halfMove}-${sq}` } : undefined}
                 />
               )}
@@ -524,9 +551,57 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         {overlay}
       </div>
 
-      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && Array.from({ length: 9 }).map((_, idx) => {
-        const total = 9
-        const opacity = 0.85 - (idx / (total - 1 || 1)) * (0.85 - 0.15)
+      {kingPulse && boardRef.current && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-[38]"
+          style={{
+            left: boardRef.current.getBoundingClientRect().left,
+            top: boardRef.current.getBoundingClientRect().top,
+            width: boardRef.current.getBoundingClientRect().width,
+            height: boardRef.current.getBoundingClientRect().height,
+            background: 'rgba(153, 27, 27, 0.28)',
+            animation: 'king-crimson-pulse 250ms linear forwards',
+          }}
+        />
+      )}
+      {kingStart && isKingCrimson && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-[39] rounded-full"
+          style={{
+            left: kingStart.x,
+            top: kingStart.y,
+            width: sqSize,
+            height: sqSize,
+            transform: 'translate(-50%, -50%)',
+            border: '3px solid #ff2a55',
+            boxShadow: 'inset 0 0 0 2px #991b1b, 0 0 12px #991b1b',
+            clipPath: 'polygon(0 45%, 18% 45%, 18% 55%, 0 55%, 100% 55%, 82% 55%, 82% 45%, 100% 45%, 50% 0, 50% 100%, 42% 100%, 42% 0)',
+          }}
+        />
+      )}
+      {kingTarget && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-[39] rounded-full border-4 border-red-400"
+          style={{
+            left: kingTarget.x,
+            top: kingTarget.y,
+            width: sqSize * 0.9,
+            height: sqSize * 0.9,
+            transform: 'translate(-50%, -50%)',
+            boxShadow: '0 0 18px #991b1b, inset 0 0 14px rgba(220,38,38,.65)',
+            animation: 'king-crimson-shock 300ms ease-out forwards',
+          }}
+        />
+      )}
+
+      {activeDragPiece && (isDragging || isCollapsing) && motionEnabled && Array.from({ length: isKingCrimson ? 7 : 9 }).map((_, idx) => {
+        const total = isKingCrimson ? 7 : 9
+        const opacity = isKingCrimson
+          ? 0.22 + (idx / (total - 1 || 1)) * 0.70
+          : 0.85 - (idx / (total - 1 || 1)) * (0.85 - 0.15)
         return (
           <div
             key={idx}
@@ -539,7 +614,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               width: sqSize * 1.15,
               height: sqSize * 1.15,
               opacity: Math.max(0.05, opacity),
-              background: 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)',
+              background: isKingCrimson ? '#991b1b' : 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)',
               maskImage: `url(${pieceSrc(activeDragPiece)})`,
               WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
               maskSize: 'contain',
@@ -548,7 +623,10 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               WebkitMaskRepeat: 'no-repeat',
               maskPosition: 'center',
               WebkitMaskPosition: 'center',
-              filter: `drop-shadow(0 0 10px #00ff88)`,
+              transition: isKingCrimson ? `opacity 25ms linear ${idx * 25}ms` : 'none',
+              filter: isKingCrimson
+                ? `drop-shadow(${idx % 2 ? '-2px' : '2px'} 0 0 #ff2a55) drop-shadow(${idx % 2 ? '2px' : '-2px'} 0 0 #fde047) drop-shadow(0 0 3px #991b1b)`
+                : 'drop-shadow(0 0 10px #00ff88)',
             }}
           />
         )
@@ -583,6 +661,7 @@ function PieceView({
   buffed,
   onPuddle,
   ghost,
+  movementEffect,
   glide,
 }: {
   piece: Piece
@@ -590,6 +669,7 @@ function PieceView({
   buffed: boolean
   onPuddle: boolean
   ghost: boolean
+  movementEffect: 'standard' | 'sandevistan' | 'king_crimson'
   glide?: { dx: number; dy: number; key: string }
 }) {
   const invisible = isActive(piece.invisibleUntil, halfMove)
@@ -634,7 +714,7 @@ function PieceView({
         key={glide?.key}
         className={cn(
           'pointer-events-none absolute inset-[4%] z-10 size-[92%] transition-opacity',
-          glide && 'animate-piece-glide',
+          glide && (movementEffect === 'king_crimson' ? 'animate-piece-glide-crimson' : 'animate-piece-glide'),
           invisible && 'opacity-45',
           ghost && 'opacity-25',
         )}
