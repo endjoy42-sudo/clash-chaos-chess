@@ -105,7 +105,7 @@ function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; c
       className="flex items-start gap-2 rounded-xl border-2 p-2 text-left transition active:scale-[0.98] disabled:opacity-45 border-border bg-popover hover:border-primary/65"
     >
       <div className="h-10 w-10 shrink-0 rounded-lg border border-border bg-card flex items-center justify-center">
-        <Emblem className="size-5 text-chaos" />
+        <Emblem className="size-5 text-white" strokeWidth={2} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-1">

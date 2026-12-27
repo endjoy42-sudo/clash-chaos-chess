@@ -81,8 +81,8 @@ export function DraftModal({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
-                    <span className="flex size-8 items-center justify-center rounded-xl bg-card text-primary">
-                      <Icon className="size-4" />
+                    <span className="flex size-8 items-center justify-center rounded-xl bg-card text-white">
+                      <Icon className="size-4" strokeWidth={2} />
                     </span>
                     <strong className="font-display text-sm text-foreground">{card.name}</strong>
                   </span>
