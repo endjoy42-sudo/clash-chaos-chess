@@ -34,12 +34,26 @@ function SandevistanPreview() {
       <path d="M10 43C25 39 28 30 39 31C51 32 56 23 72 23" stroke="#A855F7" strokeWidth="9" strokeLinecap="round" opacity=".5" filter="url(#sandevistan-glow)" />
       <path d="M10 43C25 39 28 30 39 31C51 32 56 23 72 23" stroke="url(#sandevistan-trail)" strokeWidth="4" strokeLinecap="round" opacity=".8" />
       <path d="M12 48L25 43M18 53L31 47M31 37L42 33M43 29L54 25M56 31L67 27" stroke="#A5F3FC" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
-      <path d="M22 39L26 32L31 29L30 25L34 20L39 21L42 25L38 27L37 31L42 35L44 40H22Z" fill="#C084FC" opacity=".42" />
-      <path d="M37 34L41 27L46 24L45 20L49 15L54 16L57 20L53 22L52 26L57 30L59 35H37Z" fill="#67E8F9" opacity=".55" />
-      <path d="M53 29L57 22L62 19L61 15L65 10L70 11L73 15L69 17L68 21L73 25L75 30H53Z" fill="#A3E635" opacity=".62" />
-      <path d="M67 31L71 24L76 21L75 17L79 12L84 13L87 17L83 19L82 23L87 27L89 32H67Z" fill="#F0FDFA" stroke="#A3E635" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M79 12L77 8M84 13L87 10" stroke="#D9F99D" strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="80" cy="18" r="1" fill="#172554" />
+      <g transform="translate(13 24) scale(.34)" fill="#C084FC" opacity=".42">
+        <circle cx="24" cy="8" r="4" />
+        <path d="M21 14H27C27 17 27 19 29.5 21.5L34 30C35.1 31.7 34.3 33 32.5 33H15.5C13.7 33 12.9 31.7 14 30L18.5 21.5C21 19 21 17 21 14Z" />
+        <path d="M15 34H33C34.6 34 35.5 35.2 35.5 36.5S34.4 39 33 39H15C13.6 39 12.5 37.8 12.5 36.5S13.4 34 15 34Z" />
+      </g>
+      <g transform="translate(31 16) scale(.4)" fill="#67E8F9" opacity=".55">
+        <circle cx="24" cy="8" r="4" />
+        <path d="M21 14H27C27 17 27 19 29.5 21.5L34 30C35.1 31.7 34.3 33 32.5 33H15.5C13.7 33 12.9 31.7 14 30L18.5 21.5C21 19 21 17 21 14Z" />
+        <path d="M15 34H33C34.6 34 35.5 35.2 35.5 36.5S34.4 39 33 39H15C13.6 39 12.5 37.8 12.5 36.5S13.4 34 15 34Z" />
+      </g>
+      <g transform="translate(48 9) scale(.46)" fill="#A3E635" opacity=".62">
+        <circle cx="24" cy="8" r="4" />
+        <path d="M21 14H27C27 17 27 19 29.5 21.5L34 30C35.1 31.7 34.3 33 32.5 33H15.5C13.7 33 12.9 31.7 14 30L18.5 21.5C21 19 21 17 21 14Z" />
+        <path d="M15 34H33C34.6 34 35.5 35.2 35.5 36.5S34.4 39 33 39H15C13.6 39 12.5 37.8 12.5 36.5S13.4 34 15 34Z" />
+      </g>
+      <g transform="translate(67 3) scale(.52)" fill="#F0FDFA" stroke="#A3E635" strokeWidth="1.4" opacity=".94">
+        <circle cx="24" cy="8" r="4" />
+        <path d="M21 14H27C27 17 27 19 29.5 21.5L34 30C35.1 31.7 34.3 33 32.5 33H15.5C13.7 33 12.9 31.7 14 30L18.5 21.5C21 19 21 17 21 14Z" />
+        <path d="M15 34H33C34.6 34 35.5 35.2 35.5 36.5S34.4 39 33 39H15C13.6 39 12.5 37.8 12.5 36.5S13.4 34 15 34Z" />
+      </g>
       <path d="M5 8H25M70 49H91" stroke="#22D3EE" strokeWidth="1" opacity=".65" />
       <circle cx="11" cy="8" r="1.4" fill="#A855F7" />
       <circle cx="87" cy="49" r="1.4" fill="#A3E635" />

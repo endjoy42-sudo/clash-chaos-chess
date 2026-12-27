@@ -166,7 +166,7 @@ export function GameCard({ cardId, life, selected, disabled, onClick, size = 'md
                 style={{ background: `radial-gradient(circle at 35% 25%, color-mix(in srgb, ${rc} 60%, white), ${rc} 58%, color-mix(in srgb, ${rc} 65%, black))` }}
               >
                 <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/35 to-transparent" />
-                <Emblem className={cn('relative text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]', size === 'md' ? 'size-8' : 'size-5')} strokeWidth={2.4} />
+                <Emblem className={cn('relative text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]', size === 'md' ? 'size-8' : 'size-5')} strokeWidth={2} />
               </span>
             )}
           </span>
