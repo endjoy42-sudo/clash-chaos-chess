@@ -59,6 +59,11 @@ export function cardToVfx(cardId: CardId, sel: number[], fallbackSq = 28): Omit<
     case 'valkyrie':
     case 'tornado':
     case 'ice_spirit':
+    case 'fisherman':
+    case 'berserker':
+    case 'goblin_giant':
+    case 'three_musketeers':
+    case 'phoenix':
     case 'inferno_dragon':
     case 'heroic_queen':
       return { kind: 'dash_slash', fromSq, toSq, cardId }

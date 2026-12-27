@@ -1,16 +1,13 @@
 'use client'
 
 import { Check, Crown, Handshake, Home, RefreshCw, Search, Share2, Sparkles, Trophy } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { other } from '@/lib/chaos/board'
-import { evaluateRealMove } from '@/lib/chaos/coach'
 import { createInitialState } from '@/lib/chaos/engine'
 import type { ReplayFrame } from '@/lib/chaos/storage'
-import type { Color, GameState, Piece } from '@/lib/chaos/types'
+import type { Color, GameState, Piece, PieceType } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
-
-type Res = ReturnType<typeof evaluateRealMove>
 
 const parseSq = (s: string) => {
   const f = s.charCodeAt(0) - 97, r = Number(s[1]) - 1
@@ -77,7 +74,6 @@ export function GameOverOverlay({
   backToMenu: () => void
   mode?: string
 }) {
-  const [evals, setEvals] = useState<Map<number, Res>>(new Map())
   const [copied, setCopied] = useState(false)
 
   const steps = useMemo(() => {
@@ -93,57 +89,72 @@ export function GameOverOverlay({
     })
   }, [log, frames])
 
-  useEffect(() => {
-    setEvals(new Map())
-    if (!open || steps.length === 0) return
-    let stop = false
-    const runBatchEvaluation = async () => {
-      const currentMap = new Map<number, Res>()
-      for (let i = 0; i < steps.length; i++) {
-        if (stop) return
-        const s = steps[i]
-        const prevBoard = i > 0 ? steps[i - 1].board : createInitialState().board
-        const dummy = { ...createInitialState(), board: s.board, turn: other(s.mover), halfMove: i + 2 }
-        const prevDummy = { ...createInitialState(), board: prevBoard, turn: s.mover, halfMove: i + 1 }
-        const res = evaluateRealMove(prevDummy as never, dummy as never, s.mover, s.text, false)
-        currentMap.set(s.ply, res)
-        if ((i + 1) % 5 === 0 || i === steps.length - 1) {
-          if (!stop) setEvals(new Map(currentMap))
-        }
-      }
-    }
-    runBatchEvaluation()
-    return () => { stop = true }
-  }, [steps, open])
-
   const oppColor = other(myColor)
 
-  const getAcc = (color: Color) => {
-    const list = steps.filter((s) => s.mover === color).map((s) => evals.get(s.ply)?.accuracyPct).filter((n): n is number => n !== undefined)
-    if (list.length === 0) return 100
-    return Math.round(list.reduce((a, b) => a + b, 0) / list.length)
-  }
+  const { myAcc, oppAcc, myMoveCounts } = useMemo(() => {
+    const pieceVal: Record<PieceType, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+    const getMat = (board: (Piece | null)[], c: Color) => {
+      let sum = 0
+      for (let i = 0; i < board.length; i++) {
+        const p = board[i]
+        if (p && p.color === c) {
+          sum += pieceVal[p.type] || 0
+        }
+      }
+      return sum
+    }
 
-  const myAcc = getAcc(myColor)
-  const oppAcc = getAcc(oppColor)
+    let myScores: number[] = []
+    let oppScores: number[] = []
+    let myPrecise = 0, myInacc = 0, myBlunder = 0
 
-  const myMoveCounts = useMemo(() => {
-    let precise = 0, inaccuracies = 0, blunders = 0
-    steps.filter((s) => s.mover === myColor).forEach((s) => {
-      const r = evals.get(s.ply)
-      if (!r) return
-      if (r.badge === 'brilliant' || r.badge === 'great' || r.badge === 'best' || r.badge === 'good') {
-        precise++
-      } else if (r.badge === 'inaccuracy' || (r.badge === 'blunder' && r.label.includes('Ошибка'))) {
-        inaccuracies++
-      } else if (r.badge === 'blunder') {
-        blunders++
+    steps.forEach((s, i) => {
+      const prevBoard = i > 0 ? steps[i - 1].board : createInitialState().board
+      const currBoard = s.board
+      const mover = s.mover
+      const opp = other(mover)
+
+      const myBefore = getMat(prevBoard, mover)
+      const myAfter = getMat(currBoard, mover)
+      const oppBefore = getMat(prevBoard, opp)
+      const oppAfter = getMat(currBoard, opp)
+
+      const capturedVal = oppBefore - oppAfter
+      const lostVal = myBefore - myAfter
+      const netLoss = lostVal - capturedVal
+
+      let moveAcc = 95
+      let cat: 'precise' | 'inacc' | 'blunder' = 'precise'
+
+      if (netLoss >= 3) {
+        cat = 'blunder'
+        moveAcc = 40
+      } else if (netLoss >= 1 || (lostVal > 0 && capturedVal === 0)) {
+        cat = 'inacc'
+        moveAcc = 75
       } else {
-        precise++
+        cat = 'precise'
+        moveAcc = 95
+      }
+
+      if (mover === myColor) {
+        myScores.push(moveAcc)
+        if (cat === 'precise') myPrecise++
+        else if (cat === 'inacc') myInacc++
+        else myBlunder++
+      } else {
+        oppScores.push(moveAcc)
       }
     })
-    return { precise, inaccuracies, blunders }
-  }, [steps, evals, myColor])
+
+    const calcAvg = (arr: number[]) => (arr.length === 0 ? 100 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length))
+
+    return {
+      myAcc: calcAvg(myScores),
+      oppAcc: calcAvg(oppScores),
+      myMoveCounts: { precise: myPrecise, inaccuracies: myInacc, blunders: myBlunder },
+    }
+  }, [steps, myColor])
 
   if (!open) return null
 

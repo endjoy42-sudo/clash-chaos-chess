@@ -45,6 +45,11 @@ export const CARD_SLUG: Record<CardId, string> = {
   graveyard: 'graveyard',
   hog_rider: 'hog-rider',
   inferno_dragon: 'inferno-dragon',
+  fisherman: 'hog-rider',
+  berserker: 'valkyrie',
+  goblin_giant: 'elixir-golem',
+  three_musketeers: 'musketeer',
+  phoenix: 'inferno-dragon',
 }
 
 export const CARD_EMBLEMS: Record<CardId, LucideIcon> = {
@@ -53,6 +58,11 @@ export const CARD_EMBLEMS: Record<CardId, LucideIcon> = {
   graveyard: Skull,
   hog_rider: Zap,
   inferno_dragon: Flame,
+  fisherman: Zap,
+  berserker: Flame,
+  goblin_giant: Sword,
+  three_musketeers: Users,
+  phoenix: Flame,
   valkyrie: Sword,
   the_log: Hammer,
   goblin_curse: Sparkles,

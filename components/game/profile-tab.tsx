@@ -16,12 +16,16 @@ export function ProfileTab({
   arenaName,
   onUpdate,
   onReview,
+  readOnly = false,
+  actions,
 }: {
   profile: PlayerProfile
   flair?: string
   arenaName: string
-  onUpdate: (patch: Partial<PlayerProfile>) => void
-  onReview: (match: SavedMatch) => void
+  onUpdate?: (patch: Partial<PlayerProfile>) => void
+  onReview?: (match: SavedMatch) => void
+  readOnly?: boolean
+  actions?: React.ReactNode
 }) {
   const [editing, setEditing] = useState(false)
   const [nameInput, setNameInput] = useState(profile.name)
@@ -31,12 +35,13 @@ export function ProfileTab({
   const [loadIdInput, setLoadIdInput] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadLoading, setLoadLoading] = useState(false)
+  const [showAllHistory, setShowAllHistory] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const bannerInputRef = useRef<HTMLInputElement>(null)
 
   const totalGames = profile.wins + profile.losses
-  const draws = profile.history.filter((m) => m.winner === 'draw').length
-  const totalAll = Math.max(totalGames + draws, profile.history.length)
+  const draws = (profile.history || []).filter((m) => m.winner === 'draw').length
+  const totalAll = Math.max(totalGames + draws, (profile.history || []).length)
   const winPct = totalAll > 0 ? Math.round((profile.wins / totalAll) * 100) : 0
   const drawPct = totalAll > 0 ? Math.round((draws / totalAll) * 100) : 0
   const lossPct = totalAll > 0 ? Math.max(0, 100 - winPct - drawPct) : 0
@@ -46,7 +51,7 @@ export function ProfileTab({
     if (!file) return
     try {
       const dataUrl = await compressAvatar(file)
-      onUpdate({ customAvatar: dataUrl })
+      onUpdate?.({ customAvatar: dataUrl })
     } catch {}
   }
 
@@ -55,7 +60,7 @@ export function ProfileTab({
     if (!file) return
     try {
       const dataUrl = await compressImage(file, 900, 420, 0.8)
-      onUpdate({ customBanner: dataUrl })
+      onUpdate?.({ customBanner: dataUrl })
     } catch {}
   }
 
@@ -74,7 +79,7 @@ export function ProfileTab({
       }
       const prof = data.profile || data
       if (prof && prof.playerId) {
-        onUpdate(prof)
+        onUpdate?.(prof)
         setEditing(false)
         setLoadIdInput('')
       } else {
@@ -88,8 +93,8 @@ export function ProfileTab({
   }
 
   const tcFilter = chartMode === 'bullet' ? '1m' : chartMode === 'blitz' ? '3m' : chartMode === 'rapid' ? '10m' : 'none'
-  const currentElo = profile.ratings[chartMode] ?? 800
-  const modeMatches = profile.history.filter((m) => (m.timeControl ?? 'none') === tcFilter).slice(0, 14).reverse()
+  const currentElo = profile.ratings?.[chartMode] ?? 800
+  const modeMatches = (profile.history || []).filter((m) => (m.timeControl ?? 'none') === tcFilter).slice(0, 14).reverse()
   const eloSeries = (() => {
     const pts: number[] = []
     let cursor = currentElo
@@ -127,15 +132,19 @@ export function ProfileTab({
           style={profile.customBanner ? { backgroundImage: `url(${profile.customBanner})` } : undefined}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/25 to-transparent" />
-          <input ref={bannerInputRef} type="file" accept="image/*" onChange={handleBannerFile} className="hidden" />
-          <button
-            type="button"
-            onClick={() => bannerInputRef.current?.click()}
-            className="absolute top-2.5 right-2.5 flex items-center gap-1.5 rounded-xl border border-white/25 bg-black/65 px-2.5 py-1.5 font-display text-[11px] text-white transition hover:bg-black/85"
-          >
-            <ImagePlus className="size-3.5 text-amber-300" />
-            Сменить баннер
-          </button>
+          {!readOnly && (
+            <>
+              <input ref={bannerInputRef} type="file" accept="image/*" onChange={handleBannerFile} className="hidden" />
+              <button
+                type="button"
+                onClick={() => bannerInputRef.current?.click()}
+                className="absolute top-2.5 right-2.5 flex items-center gap-1.5 rounded-xl border border-white/25 bg-black/65 px-2.5 py-1.5 font-display text-[11px] text-white transition hover:bg-black/85"
+              >
+                <ImagePlus className="size-3.5 text-amber-300" />
+                Сменить баннер
+              </button>
+            </>
+          )}
         </div>
 
         <div className="relative z-10 px-4 pb-4">
@@ -145,15 +154,19 @@ export function ProfileTab({
                 <UserAvatar avatar={profile.avatar} customAvatar={profile.customAvatar} size="lg" />
               </div>
               <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-card bg-emerald-400" />
-              <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" />
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                title="Загрузить фото"
-                className="absolute -top-1 -right-1 flex size-7 items-center justify-center rounded-full border border-border bg-popover text-primary shadow"
-              >
-                <Camera className="size-3.5" />
-              </button>
+              {!readOnly && (
+                <>
+                  <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" />
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    title="Загрузить фото"
+                    className="absolute -top-1 -right-1 flex size-7 items-center justify-center rounded-full border border-border bg-popover text-primary shadow"
+                  >
+                    <Camera className="size-3.5" />
+                  </button>
+                </>
+              )}
             </div>
 
             <div className="flex gap-1.5">
@@ -170,19 +183,21 @@ export function ProfileTab({
                 {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
                 {profile.playerId}
               </Button>
-              <Button size="sm" variant="outline" className="border-2" onClick={() => setEditing((e) => !e)}>
-                <Pencil className="size-3.5" />
-              </Button>
+              {!readOnly && (
+                <Button size="sm" variant="outline" className="border-2" onClick={() => setEditing((e) => !e)}>
+                  <Pencil className="size-3.5" />
+                </Button>
+              )}
             </div>
           </div>
 
           <div className="mt-2.5">
-            {editing ? (
+            {!readOnly && editing ? (
               <div className="space-y-3 rounded-xl border border-border bg-popover p-3">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
-                    onUpdate({ name: nameInput.trim() || profile.name, bio: bioInput.trim() })
+                    onUpdate?.({ name: nameInput.trim() || profile.name, bio: bioInput.trim() })
                     setEditing(false)
                   }}
                   className="space-y-2"
@@ -192,7 +207,7 @@ export function ProfileTab({
                   <input value={bioInput} onChange={(e) => setBioInput(e.target.value)} maxLength={50} placeholder="Девиз или статус..." className="w-full rounded-lg border border-border bg-card px-2.5 py-1 text-xs outline-none focus:border-primary" />
                   <div className="flex flex-wrap gap-1">
                     {AVATAR_PRESETS.map((av) => (
-                      <button key={av} type="button" onClick={() => onUpdate({ avatar: av, customAvatar: undefined })} className={cn('rounded-lg border p-1.5 text-base', profile.avatar === av && !profile.customAvatar ? 'border-primary bg-primary/20' : 'border-border bg-card')}>
+                      <button key={av} type="button" onClick={() => onUpdate?.({ avatar: av, customAvatar: undefined })} className={cn('rounded-lg border p-1.5 text-base', profile.avatar === av && !profile.customAvatar ? 'border-primary bg-primary/20' : 'border-border bg-card')}>
                         {av}
                       </button>
                     ))}
@@ -250,14 +265,14 @@ export function ProfileTab({
                     </span>
                   )}
                 </h2>
-                <p className="text-xs text-muted-foreground">{profile.bio || '+ Добавь свой девиз в редактировании профиля'}</p>
+                <p className="text-xs text-muted-foreground">{profile.bio || (!readOnly ? '+ Добавь свой девиз в редактировании профиля' : '')}</p>
               </>
             )}
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 text-xs">
-            <div><strong className="block font-display">{profile.joinedAt}</strong><small className="text-[11px] text-muted-foreground">В Арене с</small></div>
-            <div><strong className="block font-display">{profile.friends.length}</strong><small className="text-[11px] text-muted-foreground">Друзья</small></div>
+            <div><strong className="block font-display">{profile.joinedAt || '—'}</strong><small className="text-[11px] text-muted-foreground">В Арене с</small></div>
+            <div><strong className="block font-display">{profile.friends?.length || 0}</strong><small className="text-[11px] text-muted-foreground">Друзья</small></div>
             <div><strong className="block font-display text-amber-300">🏆 {profile.trophies}</strong><small className="text-[11px] text-muted-foreground">{arenaName}</small></div>
           </div>
         </div>
@@ -328,22 +343,22 @@ export function ProfileTab({
       <article className="grid grid-cols-4 gap-2">
         <div className="flex flex-col items-center rounded-2xl border-2 border-border bg-card p-2.5 text-center">
           <span className="text-xl">🚀</span>
-          <strong className="mt-0.5 font-display text-lg">{profile.ratings.bullet}</strong>
+          <strong className="mt-0.5 font-display text-lg">{profile.ratings?.bullet ?? 800}</strong>
           <small className="text-[11px] text-muted-foreground">Пуля</small>
         </div>
         <div className="flex flex-col items-center rounded-2xl border-2 border-border bg-card p-2.5 text-center">
           <Zap className="size-6 text-yellow-400" />
-          <strong className="mt-0.5 font-display text-lg">{profile.ratings.blitz}</strong>
+          <strong className="mt-0.5 font-display text-lg">{profile.ratings?.blitz ?? 800}</strong>
           <small className="text-[11px] text-muted-foreground">Блиц</small>
         </div>
         <div className="flex flex-col items-center rounded-2xl border-2 border-border bg-card p-2.5 text-center">
           <Clock className="size-6 text-emerald-400" />
-          <strong className="mt-0.5 font-display text-lg">{profile.ratings.rapid}</strong>
+          <strong className="mt-0.5 font-display text-lg">{profile.ratings?.rapid ?? 800}</strong>
           <small className="text-[11px] text-muted-foreground">Рапид</small>
         </div>
         <div className="flex flex-col items-center rounded-2xl border-2 border-chaos/50 bg-card p-2.5 text-center">
           <Trophy className="size-6 text-amber-400" />
-          <strong className="mt-0.5 font-display text-lg text-amber-300">{profile.ratings.chaos}</strong>
+          <strong className="mt-0.5 font-display text-lg text-amber-300">{profile.ratings?.chaos ?? 800}</strong>
           <small className="text-[11px] text-muted-foreground">Хаос</small>
         </div>
       </article>
@@ -353,44 +368,101 @@ export function ProfileTab({
           <h3 className="flex items-center gap-2 font-display text-base">
             <Swords className="size-4 text-primary" />
             История Партий
-            <span className="rounded-md bg-popover px-2 py-0.5 font-mono text-xs text-muted-foreground">{profile.history.length}</span>
+            <span className="rounded-md bg-popover px-2 py-0.5 font-mono text-xs text-muted-foreground">{profile.history?.length || 0}</span>
           </h3>
           <small className="text-xs text-muted-foreground">Анализ</small>
         </div>
-        {profile.history.length === 0 ? (
+        {(!profile.history || profile.history.length === 0) ? (
           <p className="rounded-xl border border-dashed border-border bg-popover/50 p-4 text-center text-xs text-muted-foreground">
-            Пока нет сыгранных партий. Сыграйте матч — он появится здесь!
+            Пока нет сыгранных партий.
           </p>
         ) : (
-          <ul className="divide-y divide-border/60">
-            {profile.history.map((m) => {
-              const won = m.winner === 'w'
-              const lost = m.winner === 'b'
-              return (
-                <li key={m.id}>
-                  <button type="button" onClick={() => onReview(m)} className="flex w-full items-center justify-between gap-2.5 py-2.5 text-left transition hover:bg-popover/50">
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-popover">{modeIcon(m.timeControl)}</span>
-                      <span className="min-w-0">
-                        <strong className="block truncate text-sm text-foreground">{m.opponent}</strong>
-                        <small className="block text-[11px] text-muted-foreground">{m.date} · {m.trophyDelta >= 0 ? `+${m.trophyDelta}` : m.trophyDelta} 🏆</small>
+          <>
+            <ul className="divide-y divide-border/60">
+              {(profile.history || []).slice(0, 5).map((m) => {
+                const won = m.winner === 'w'
+                const lost = m.winner === 'b'
+                return (
+                  <li key={m.id}>
+                    <button type="button" onClick={() => onReview?.(m)} className="flex w-full items-center justify-between gap-2.5 py-2.5 text-left transition hover:bg-popover/50">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-popover">{modeIcon(m.timeControl)}</span>
+                        <span className="min-w-0">
+                          <strong className="block truncate text-sm text-foreground">{m.opponent}</strong>
+                          <small className="block text-[11px] text-muted-foreground">{m.date} · {m.trophyDelta >= 0 ? `+${m.trophyDelta}` : m.trophyDelta} 🏆</small>
+                        </span>
                       </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className={cn('flex size-6 items-center justify-center rounded font-mono text-xs font-bold', won ? 'bg-emerald-400 text-slate-950' : lost ? 'bg-rose-500 text-white' : 'bg-slate-400 text-slate-950')}>
-                        {won ? '+' : lost ? '−' : '='}
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className={cn('flex size-6 items-center justify-center rounded font-mono text-xs font-bold', won ? 'bg-emerald-400 text-slate-950' : lost ? 'bg-rose-500 text-white' : 'bg-slate-400 text-slate-950')}>
+                          {won ? '+' : lost ? '−' : '='}
+                        </span>
+                        <span className="flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 font-display text-[11px] text-cyan-300">
+                          <Sparkles className="size-3" />Разбор
+                        </span>
                       </span>
-                      <span className="flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 font-display text-[11px] text-cyan-300">
-                        <Sparkles className="size-3" />Разбор
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            {profile.history.length > 5 && (
+              <div className="pt-2 text-center">
+                <Button variant="outline" size="sm" onClick={() => setShowAllHistory(true)} className="w-full border-2 font-display text-xs">
+                  Подробнее ({profile.history.length})
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </article>
+
+      {showAllHistory && (
+        <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <article className="flex h-[80dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border-2 border-primary bg-card shadow-2xl p-4">
+            <header className="flex items-center justify-between border-b border-border pb-3 mb-2">
+              <h3 className="font-display text-base flex items-center gap-2">
+                <Swords className="size-4 text-primary" />
+                Все сыгранные партии ({profile.history?.length || 0})
+              </h3>
+              <Button size="sm" variant="ghost" onClick={() => setShowAllHistory(false)}>Закрыть</Button>
+            </header>
+            <div className="flex-1 overflow-y-auto pr-1">
+              <ul className="divide-y divide-border/60">
+                {(profile.history || []).map((m) => {
+                  const won = m.winner === 'w'
+                  const lost = m.winner === 'b'
+                  return (
+                    <li key={m.id}>
+                      <button type="button" onClick={() => { setShowAllHistory(false); onReview?.(m) }} className="flex w-full items-center justify-between gap-2.5 py-2.5 text-left transition hover:bg-popover/50">
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-popover">{modeIcon(m.timeControl)}</span>
+                          <span className="min-w-0">
+                            <strong className="block truncate text-sm text-foreground">{m.opponent}</strong>
+                            <small className="block text-[11px] text-muted-foreground">{m.date} · {m.trophyDelta >= 0 ? `+${m.trophyDelta}` : m.trophyDelta} 🏆</small>
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className={cn('flex size-6 items-center justify-center rounded font-mono text-xs font-bold', won ? 'bg-emerald-400 text-slate-950' : lost ? 'bg-rose-500 text-white' : 'bg-slate-400 text-slate-950')}>
+                            {won ? '+' : lost ? '−' : '='}
+                          </span>
+                          <span className="flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 font-display text-[11px] text-cyan-300">
+                            <Sparkles className="size-3" />Разбор
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <div className="border-t border-border pt-3 mt-2 text-center">
+              <Button variant="outline" size="sm" onClick={() => setShowAllHistory(false)} className="w-full">Закрыть</Button>
+            </div>
+          </article>
+        </section>
+      )}
+
+      {actions && <div className="pt-2">{actions}</div>}
     </section>
   )
 }

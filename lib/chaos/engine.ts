@@ -128,6 +128,34 @@ function onDeath(s: GameState, piece: Piece, sq: number) {
     s.puddles.push({ id: newId(s), sq, owner: piece.color, until: s.halfMove + 4 })
     addLog(s, `Дровосек пал на ${sqName(sq)} и оставил Лужу Ярости`, 'effect', piece.color)
   }
+  if (piece.goblinGiant) {
+    const spots: number[] = []
+    for (const n of neighbors(sq)) {
+      if (spots.length >= 2) break
+      if (!s.board[n] && rankOf(n) !== 0 && rankOf(n) !== 7 && !spots.includes(n)) {
+        const copy = [...s.board]; copy[n] = { id: 'tmp', type: 'p', color: piece.color }
+        if (!inCheck(copy, other(piece.color))) spots.push(n)
+      }
+    }
+    for (const sp of spots) {
+      s.board[sp] = { id: newId(s), type: 'p', color: piece.color }
+    }
+    if (spots.length > 0) addLog(s, `Гоблин-гигант пал — выпрыгнуло пешек: ${spots.length}!`, 'effect', piece.color)
+  }
+  if (piece.phoenixMark && piece.type !== 'k' && piece.type !== 'p') {
+    const eggSq = neighbors(sq).find((n) => !s.board[n] && rankOf(n) !== 0 && rankOf(n) !== 7) ?? null
+    if (eggSq !== null) {
+      s.board[eggSq] = {
+        id: newId(s),
+        type: 'p',
+        color: piece.color,
+        phoenixEggUntil: s.halfMove + 2,
+        phoenixPieceType: piece.type,
+      }
+      addLog(s, `Яйцо Феникса появилось на ${sqName(eggSq)} — вылупится через 1 ход!`, 'effect', piece.color)
+    }
+  }
+
 }
 
 /** Effect-based destruction. Shields absorb and invisible pieces are untouched unless `force`. Kings always survive. */
@@ -172,17 +200,18 @@ export function executeMove(s: GameState, move: GameMove): MoveResult {
   const rawTarget = s.board[capSq]
   const target = rawTarget && rawTarget.color !== color ? rawTarget : null
   const buff = s.ts.buff && s.ts.buff.pieceId === piece.id ? s.ts.buff.kind : null
+  const infernoReady = buff === 'inferno_dragon' || ((piece.inferno || piece.infernoDragon) && (piece.lastMovedHalfMove === undefined || h - piece.lastMovedHalfMove > 2))
   const label = `${PIECE_SHORT[piece.type]}${sqName(move.from)}`
   s.ep = null
 
   if (target) {
-    if (target.type === 'p' && isActive(target.roninUntil, h) && 'nbrq'.includes(piece.type) && buff !== 'inferno_dragon') {
+    if (target.type === 'p' && isActive(target.roninUntil, h) && 'nbrq'.includes(piece.type) && !infernoReady) {
       s.board[move.from] = null
       onDeath(s, piece, move.from)
       addLog(s, `Стойка Ронина! Пешка на ${sqName(capSq)} парировала и уничтожила: ${PIECE_NAME[piece.type]}`, 'danger')
       return { turnEnds: true, piece, captured: null, landing: move.from }
     }
-    if (isActive(target.shieldUntil, h) && 'pnbk'.includes(piece.type) && buff !== 'inferno_dragon') {
+    if (isActive(target.shieldUntil, h) && 'pnbk'.includes(piece.type) && !infernoReady) {
       delete target.shieldUntil
       addLog(s, `${label} отскочил от щита на ${sqName(capSq)} — щит сломан, ход окончен`, 'effect')
       return { turnEnds: true, piece, captured: null, landing: move.from }
@@ -195,6 +224,13 @@ export function executeMove(s: GameState, move: GameMove): MoveResult {
     onDeath(s, target, capSq)
   }
   s.board[move.to] = piece
+  piece.lastMovedHalfMove = s.halfMove
+  if (infernoReady && target) {
+    if (!drawCard(s, color)) {
+      s.drawIn[color] = Math.max(0, s.drawIn[color] - 1)
+    }
+    addLog(s, `Пламенный Дракон пробивает защиту и приносит +1 эликсир!`, 'effect', color)
+  }
   revokeCastling(s, move.from)
   revokeCastling(s, move.to)
 
@@ -413,6 +449,7 @@ export function performMove(state: GameState, move: GameMove): GameState {
 
   if (s.ts.movesMade === 1 && buff && buff.pieceId === res.piece.id) {
     if (buff.kind === 'prince') s.ts.bonusQueue.push({ restrictPieceId: buff.pieceId, reason: 'Принц: второй прыжок' })
+    if (buff.kind === 'berserker' && res.captured) s.ts.bonusQueue.push({ restrictPieceId: buff.pieceId, reason: 'Берсерк: серия ударов' })
     if (buff.kind === 'hero_cloak' && res.piece.type === 'q')
       s.ts.bonusQueue.push({ restrictPieceId: buff.pieceId, reason: 'Плащ: второй ход ферзя' })
   }
@@ -458,6 +495,16 @@ export function endTurn(s: GameState, depth = 0): GameState {
     s.collector[opp] = false
     addLog(s, `Шах! Сборщик эликсира (${COLOR_NAME[opp]}) разрушен — двойного хода не будет`, 'danger', color)
   }
+
+  s.board.forEach((p, sq) => {
+    if (p && p.phoenixEggUntil !== undefined && p.phoenixEggUntil <= s.halfMove + 1) {
+      const origType = p.phoenixPieceType || 'q'
+      p.type = origType
+      delete p.phoenixEggUntil
+      delete p.phoenixPieceType
+      addLog(s, `Яйцо Феникса вылупилось в ${PIECE_NAME[origType]} на ${sqName(sq)}!`, 'effect', p.color)
+    }
+  })
 
   s.turn = opp
   s.halfMove++

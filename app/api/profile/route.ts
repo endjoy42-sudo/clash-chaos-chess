@@ -35,9 +35,12 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const id = (searchParams.get('id') || '').trim().toUpperCase()
   if (!id) return NextResponse.json({ error: 'Укажите ID' }, { status: 400 })
-  const profile = await kvGet(`profile:${id}`)
-  if (!profile) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  return NextResponse.json(profile, { status: 200 })
+  const profile = (await kvGet(`profile:${id}`)) as any
+  if (!profile) return NextResponse.json({ found: false, error: 'Not found' }, { status: 404 })
+  return NextResponse.json(
+    { found: true, profile, ...(typeof profile === 'object' ? profile : {}) },
+    { status: 200, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  )
 }
 
 export async function POST(req: Request) {

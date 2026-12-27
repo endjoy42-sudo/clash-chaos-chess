@@ -27,6 +27,8 @@ const BUFF_LABEL: Record<BuffKind, string> = {
   royal_ghost: 'Королевский призрак',
   hero_cloak: 'Героический Ферзь — Плащ',
   hero_chain: 'Героический Ферзь — Цепной рывок',
+  berserker: 'Ярость Берсерка',
+  fisherman: 'Крюк Рыбака',
 }
 
 const plural = (n: number) => (n === 1 ? 'ход' : n >= 2 && n <= 4 ? 'хода' : 'ходов')

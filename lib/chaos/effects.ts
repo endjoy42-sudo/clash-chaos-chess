@@ -564,4 +564,147 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
       return null
     },
   },
+  fisherman: {
+    check: (s, c) => {
+      const hasTarget = own(s, c, ['p']).some((fSq) => {
+        for (const [df, dr] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          const d1 = offset(fSq, df, dr)
+          const d2 = d1 !== null ? offset(d1, df, dr) : null
+          const d3 = d2 !== null ? offset(d2, df, dr) : null
+
+          if (d1 !== null && !s.board[d1] && d2 !== null) {
+            const tp = s.board[d2]
+            if (tp && tp.color !== c && tp.type === 'p') {
+              const copy = [...s.board]; copy[d1] = tp; copy[d2] = null
+              if (!inCheck(copy, tp.color) && !inCheck(copy, other(c))) return true
+            }
+          }
+          if (d1 !== null && !s.board[d1] && d2 !== null && !s.board[d2] && d3 !== null) {
+            const tp = s.board[d3]
+            if (tp && tp.color !== c && tp.type === 'p') {
+              const copy = [...s.board]; copy[d1] = tp; copy[d3] = null
+              if (!inCheck(copy, tp.color) && !inCheck(copy, other(c))) return true
+            }
+          }
+        }
+        return false
+      })
+      return hasTarget ? null : 'Нет вражеской пешки на 2-3 клетки по прямой от вашей пешки'
+    },
+    prompt: (s, c, sel) => {
+      const getTargets = (fSq: number) => {
+        const res: number[] = []
+        for (const [df, dr] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          const d1 = offset(fSq, df, dr)
+          const d2 = d1 !== null ? offset(d1, df, dr) : null
+          const d3 = d2 !== null ? offset(d2, df, dr) : null
+
+          if (d1 !== null && !s.board[d1] && d2 !== null) {
+            const tp = s.board[d2]
+            if (tp && tp.color !== c && tp.type === 'p') {
+              const copy = [...s.board]; copy[d1] = tp; copy[d2] = null
+              if (!inCheck(copy, tp.color) && !inCheck(copy, other(c))) res.push(d2)
+            }
+          }
+          if (d1 !== null && !s.board[d1] && d2 !== null && !s.board[d2] && d3 !== null) {
+            const tp = s.board[d3]
+            if (tp && tp.color !== c && tp.type === 'p') {
+              const copy = [...s.board]; copy[d1] = tp; copy[d3] = null
+              if (!inCheck(copy, tp.color) && !inCheck(copy, other(c))) res.push(d3)
+            }
+          }
+        }
+        return res
+      }
+      if (sel.length === 0) {
+        return pick('Выберите свою пешку (Рыбака)', own(s, c, ['p']).filter((sq) => getTargets(sq).length > 0))
+      }
+      return pick('Выберите вражескую пешку на 2-3 клетки', getTargets(sel[0]))
+    },
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, c, sel) => {
+      const [fSq, tSq] = sel
+      const fp = s.board[fSq]
+      const tp = s.board[tSq]
+      if (!fp || fp.type !== 'p' || fp.color !== c || !tp || tp.color === c || tp.type !== 'p') return 'Недопустимая цель'
+      const df = Math.sign(fileOf(tSq) - fileOf(fSq))
+      const dr = Math.sign(rankOf(tSq) - rankOf(fSq))
+      const dest = offset(fSq, df, dr)
+      if (dest === null || s.board[dest] || rankOf(dest) === 0 || rankOf(dest) === 7) return 'Клетка перед пешкой занята'
+      s.board[dest] = tp
+      s.board[tSq] = null
+      addLog(s, `Рыбак притянул вражескую пешку с ${sqName(tSq)} вплотную на ${sqName(dest)}!`, 'effect')
+      return null
+    },
+  },
+  berserker: {
+    check: (s, c) => (own(s, c, ['p', 'n', 'b', 'r', 'q']).length ? null : 'Нет фигур для Берсерка'),
+    prompt: (s, c) => pick('Выберите фигуру для ярости Берсерка', own(s, c, ['p', 'n', 'b', 'r', 'q'])),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, _c, sel) => {
+      const p = s.board[sel[0]]
+      if (!p) return 'Выберите фигуру'
+      s.ts.buff = { kind: 'berserker', pieceId: p.id }
+      addLog(s, `Берсерк активирован на ${sqName(sel[0])} — при взятии получит дополнительный ход!`, 'effect')
+      return null
+    },
+  },
+  goblin_giant: {
+    check: (s, c) => (own(s, c, ['n', 'b', 'r']).some((sq) => !s.board[sq]?.goblinGiant) ? null : 'Нет коня, слона или ладьи'),
+    prompt: (s, c) => pick('Выберите коня, слона или ладью для Гоблина-гиганта', own(s, c, ['n', 'b', 'r']).filter((sq) => !s.board[sq]?.goblinGiant)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, _c, sel) => {
+      const p = s.board[sel[0]]
+      if (!p || !'nbr'.includes(p.type)) return 'Выберите коня, слона или ладью'
+      p.goblinGiant = true
+      addLog(s, `Метка Гоблина-гиганта на ${sqName(sel[0])} — при гибели выпрыгнут 2 пешки!`, 'effect')
+      return null
+    },
+  },
+  three_musketeers: {
+    check: (s, c) => {
+      const ok = own(s, c, ['b']).some((bSq) =>
+        neighbors(bSq).some((n) => {
+          if (s.board[n] || rankOf(n) === 0 || rankOf(n) === 7) return false
+          const copy = [...s.board]; copy[n] = { id: 'tmp', type: 'b', color: c }
+          return !inCheck(copy, other(c))
+        })
+      )
+      return ok ? null : 'Нет слона со свободной безопасной клеткой рядом'
+    },
+    prompt: (s, c, sel) => {
+      const validSpots = (bSq: number) =>
+        neighbors(bSq).filter((n) => {
+          if (s.board[n] || rankOf(n) === 0 || rankOf(n) === 7) return false
+          const copy = [...s.board]; copy[n] = { id: 'tmp', type: 'b', color: c }
+          return !inCheck(copy, other(c))
+        })
+      if (sel.length === 0) {
+        return pick('Выберите своего слона', own(s, c, ['b']).filter((sq) => validSpots(sq).length > 0))
+      }
+      return pick('Выберите клетку рядом для клона слона', validSpots(sel[0]))
+    },
+    autoApply: (sel) => sel.length === 2,
+    apply: (s, c, sel) => {
+      const [bSq, dest] = sel
+      const b = s.board[bSq]
+      if (!b || b.type !== 'b' || b.color !== c || s.board[dest]) return 'Невозможно призвать слона'
+      s.board[dest] = { id: newId(s), type: 'b', color: c }
+      addLog(s, `Три мушкетёра! Призван ещё один слон на ${sqName(dest)}`, 'effect')
+      return null
+    },
+  },
+  phoenix: {
+    check: (s, c) => (own(s, c, ['n', 'b', 'r', 'q']).some((sq) => !s.board[sq]?.phoenixMark) ? null : 'Нет подходящей фигуры для Феникса'),
+    prompt: (s, c) => pick('Выберите фигуру для перерождения Феникса', own(s, c, ['n', 'b', 'r', 'q']).filter((sq) => !s.board[sq]?.phoenixMark)),
+    autoApply: (sel) => sel.length === 1,
+    apply: (s, _c, sel) => {
+      const p = s.board[sel[0]]
+      if (!p || p.type === 'k' || p.type === 'p') return 'Выберите коня, слона, ладью или ферзя'
+      p.phoenixMark = true
+      addLog(s, `Метка Феникса на ${sqName(sel[0])} — при гибели оставит Яйцо на 1 ход!`, 'effect')
+      return null
+    },
+  },
 }
+
