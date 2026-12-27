@@ -3,13 +3,14 @@
 import {
   Axe, Barrel, Bomb, BowArrow, ChessKnight, ChessQueen, Crosshair, Crown,
   Droplet, Flame, FlipHorizontal2, Footprints, Ghost, Hammer, Hourglass,
-  type LucideIcon, Moon, Pickaxe, ShieldPlus, Skull, Snowflake, Sparkles,
+  Moon, Pickaxe, ShieldPlus, Skull, Snowflake, Sparkles,
   Sword, Undo2, Users, WandSparkles, Wind, Zap,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ComponentType } from 'react'
 import { CARD_MAP, RARITY_LABEL } from '@/lib/chaos/cards'
 import type { CardId, Rarity } from '@/lib/chaos/types'
 import { cn } from '@/lib/utils'
+import { CrInfernoDragonIcon, CrValkyrieAxeIcon } from './cr-icons'
 
 const CR_CDN = 'https://royaleapi.com'
 
@@ -52,18 +53,20 @@ export const CARD_SLUG: Record<CardId, string> = {
   phoenix: 'inferno-dragon',
 }
 
-export const CARD_EMBLEMS: Record<CardId, LucideIcon> = {
+type CardEmblem = ComponentType<{ className?: string; strokeWidth?: number }>
+
+export const CARD_EMBLEMS: Record<CardId, CardEmblem> = {
   tornado: Wind,
   ice_spirit: Snowflake,
   graveyard: Skull,
   hog_rider: Zap,
-  inferno_dragon: Flame,
+  inferno_dragon: CrInfernoDragonIcon,
   fisherman: Zap,
   berserker: Flame,
   goblin_giant: Sword,
   three_musketeers: Users,
   phoenix: Flame,
-  valkyrie: Sword,
+  valkyrie: CrValkyrieAxeIcon,
   the_log: Hammer,
   goblin_curse: Sparkles,
   barbarian_barrel: Barrel,
