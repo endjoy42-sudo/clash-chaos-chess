@@ -172,7 +172,10 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     if (!isKingCrimson || !drag?.moved) return
     setKingPulse(true)
     setKingStart({ x: drag.startX, y: drag.startY })
-    const timer = window.setTimeout(() => setKingPulse(false), 250)
+    const timer = window.setTimeout(() => {
+      setKingPulse(false)
+      setKingStart(null)
+    }, 250)
     return () => window.clearTimeout(timer)
   }, [isKingCrimson, drag?.moved])
 
@@ -597,7 +600,79 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         />
       )}
 
-      {activeDragPiece && (isDragging || isCollapsing) && motionEnabled && Array.from({ length: isKingCrimson ? 7 : 9 }).map((_, idx) => {
+      {isKingCrimson && isDragging && kingStart && activeDragPiece && Array.from({ length: 7 }).map((_, idx) => {
+        const amount = (idx + 1) / 8
+        const x = kingStart.x + (drag.x - kingStart.x) * amount
+        const y = kingStart.y + (drag.y - kingStart.y) * amount
+        const opacity = 0.22 + (idx / 6) * 0.70
+        return (
+          <div
+            key={`king-cascade-${idx}`}
+            className="pointer-events-none fixed z-40 mix-blend-screen"
+            style={{
+              left: 0,
+              top: 0,
+              willChange: 'transform, opacity',
+              width: sqSize * 1.12,
+              height: sqSize * 1.12,
+              opacity,
+              background: idx % 2 === 0 ? '#dc2626' : '#991b1b',
+              maskImage: `url(${pieceSrc(activeDragPiece)})`,
+              WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
+              maskSize: 'contain',
+              WebkitMaskSize: 'contain',
+              maskRepeat: 'no-repeat',
+              WebkitMaskRepeat: 'no-repeat',
+              maskPosition: 'center',
+              WebkitMaskPosition: 'center',
+              transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`,
+              filter: `drop-shadow(${idx % 2 ? '-2px' : '2px'} 0 0 #ff2a55) drop-shadow(${idx % 2 ? '2px' : '-2px'} 0 0 #fde047)`,
+              '--kc-opacity': opacity,
+              animation: `king-crimson-cascade 175ms linear ${idx * 25}ms both`,
+            } as React.CSSProperties}
+          />
+        )
+      })}
+
+      {isKingCrimson && isCollapsing && kingTarget && activeDragPiece && Array.from({ length: 7 }).map((_, idx) => {
+        const amount = (idx + 1) / 8
+        const fromX = collapsePosRef.current ? collapsePosRef.current.x : kingTarget.x
+        const fromY = collapsePosRef.current ? collapsePosRef.current.y : kingTarget.y
+        const x = fromX + (kingTarget.x - fromX) * amount
+        const y = fromY + (kingTarget.y - fromY) * amount
+        const opacity = 0.92 - (idx / 6) * 0.70
+        return (
+          <div
+            key={`king-collapse-${idx}`}
+            className="pointer-events-none fixed z-40 mix-blend-screen"
+            style={{
+              left: 0,
+              top: 0,
+              width: sqSize * 1.12,
+              height: sqSize * 1.12,
+              transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`,
+              opacity,
+              background: idx % 2 === 0 ? '#991b1b' : '#dc2626',
+              maskImage: `url(${pieceSrc(activeDragPiece)})`,
+              WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
+              maskSize: 'contain',
+              WebkitMaskSize: 'contain',
+              maskRepeat: 'no-repeat',
+              WebkitMaskRepeat: 'no-repeat',
+              maskPosition: 'center',
+              WebkitMaskPosition: 'center',
+              filter: `drop-shadow(${idx % 2 ? '-2px' : '2px'} 0 0 #ff2a55) drop-shadow(${idx % 2 ? '2px' : '-2px'} 0 0 #fde047)`,
+              '--kc-from-x': `${x}px`,
+              '--kc-from-y': `${y}px`,
+              '--kc-to-x': `${kingTarget.x}px`,
+              '--kc-to-y': `${kingTarget.y}px`,
+              animation: `king-crimson-collapse 300ms cubic-bezier(.9,0,.1,1) ${idx * 25}ms both`,
+            } as React.CSSProperties}
+          />
+        )
+      })}
+
+      {activeDragPiece && (isDragging || isCollapsing) && isSandevistan && Array.from({ length: 9 }).map((_, idx) => {
         const total = isKingCrimson ? 7 : 9
         const opacity = isKingCrimson
           ? 0.22 + (idx / (total - 1 || 1)) * 0.70
