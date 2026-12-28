@@ -38,21 +38,18 @@ export function TurnPanel({ state, inCheck, compact = false }: { state: GameStat
   const progress = Math.min(1, (state.halfMove - 1) / (CHAOS_START - 1))
 
   if (compact) {
+    if (state.chaosOpened || state.classic) return null
+    const pct = Math.round(progress * 100)
     return (
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/90 px-3 py-1.5 text-xs">
-        <span className="flex items-center gap-1.5 font-display">
-          <span className={cn('size-2.5 rounded-full border', state.turn === 'w' ? 'border-board-dark bg-board-light' : 'border-board-light bg-popover')} />
-          {state.result ? 'Финал' : `Ход: ${COLOR_NAME[state.turn]}`}
-          {inCheck && !state.result && <span className="rounded bg-destructive px-1.5 py-0.5 text-[10px] text-white">ШАХ!</span>}
+      <div className="flex items-center gap-2 rounded-xl border border-fuchsia-500/40 bg-[#120d24]/90 px-2.5 py-1 text-[11px] shadow-sm">
+        <span className="relative flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-fuchsia-300/70 bg-slate-950">
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-fuchsia-600 via-purple-500 to-pink-400 transition-all duration-500" style={{ height: `${pct}%` }} />
+          <Sparkles className="relative z-10 size-3 text-white drop-shadow" />
         </span>
-        {state.chaosOpened ? (
-          <span className="flex items-center gap-1 font-display text-[11px] text-chaos"><Sparkles className="size-3.5" />Хаос активен</span>
-        ) : (
-          <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span>Хаос через {left}</span>
-            <span className="h-1.5 w-14 overflow-hidden rounded-full bg-popover"><span className="block h-full bg-chaos" style={{ width: `${progress * 100}%` }} /></span>
-          </span>
-        )}
+        <span className="shrink-0 font-display text-[11px] text-fuchsia-200">Хаос через {left}</span>
+        <div className="h-2 flex-1 overflow-hidden rounded-full border border-fuchsia-500/30 bg-slate-950/90">
+          <div className="h-full rounded-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-400 transition-all duration-500" style={{ width: `${pct}%` }} />
+        </div>
       </div>
     )
   }

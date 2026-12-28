@@ -363,8 +363,8 @@ const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "
   const viewFrame = reviewPly !== null && framesRef.current[reviewPly] ? framesRef.current[reviewPly] : null;
   const displayState = viewFrame ? { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove } : state;
   return (
-    <main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex min-h-dvh flex-col', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
-<header className="sticky top-0 z-30 border-b-2 border-border bg-popover/95 pt-[calc(var(--tg-top,0px)+3.2rem)] shadow-[0_4px_0_rgb(0_0_0/0.35)] backdrop-blur lg:pt-0">
+    <main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex h-[100dvh] overflow-hidden flex-col justify-between', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
+<header className="z-30 shrink-0 border-b border-border bg-popover/95 pt-[calc(var(--tg-top,0px)+0.35rem)] shadow-sm backdrop-blur">
 <section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-0 sm:px-3 py-1.5 sm:py-2.5 lg:px-6">
 <span className="flex items-center gap-2">
 <Button variant="outline" size="sm" className="border-2" onClick={backToMenu}><ArrowLeft className="size-4" />Меню</Button>
@@ -389,11 +389,11 @@ const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "
 </nav>
 </section>
 </header>
-<section className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 py-2 px-0 sm:p-3 lg:flex-row lg:items-start lg:justify-center lg:gap-5 lg:p-6">
+<section className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col justify-between gap-1 py-1 px-0 sm:p-3 lg:flex-row lg:items-start lg:justify-center lg:gap-5 lg:p-6">
 {!focusMode && (
 <MatchChatPanel messages={chatMessages} onSend={sendChat} className="hidden h-[560px] w-64 shrink-0 xl:flex" />
 )}
-<article className={cn("mx-auto flex w-full max-w-[640px] flex-col gap-2 lg:mx-0 lg:w-[min(calc(100dvh-11rem),46rem)] lg:max-w-none lg:flex-none", shaking && "animate-board-shake")} onAnimationEnd={() => setShaking(false)}>
+<article className={cn("mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col justify-between gap-1.5 lg:mx-0 lg:w-[min(calc(100dvh-11rem),46rem)] lg:max-w-none lg:flex-none", shaking && "animate-board-shake")} onAnimationEnd={() => setShaking(false)}>
 {coachMode && !gameEnded && (
 <div className="flex h-[80px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-0 sm:px-3 py-2 text-xs shadow-sm">
 {coachTip ? (() => {
@@ -421,7 +421,7 @@ return (
 </div>
 )}
 {mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-0 sm:px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
-<MoveStrip log={state.log} activePly={reviewPly} onSelectPly={(idx) => setReviewPly(idx >= totalPlies - 1 ? null : idx)} />
+<div className="flex items-center gap-1.5 px-1.5 sm:px-0"><div className="min-w-0 flex-1"><MoveStrip log={state.log} activePly={reviewPly} onSelectPly={(idx) => setReviewPly(idx >= totalPlies - 1 ? null : idx)} /></div>{!focusMode && <div className="shrink-0 lg:hidden"><TurnPanel state={state} inCheck={checked} compact /></div>}</div>
 <PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} roleTag={top !== myColor ? remoteOpp?.roleTag : undefined} />
 <ChessBoard
 state={displayState}
@@ -507,32 +507,33 @@ overlay={
 />
 <PlayerStrip color={bottom} state={state} customTitle={bottom === myColor ? `${settings.flair} ${profile.name} (${profile.trophies})` : undefined} clockSec={settings.timeControl !== 'none' ? clocks[bottom] : undefined} avatarImg={bottom === myColor ? profile.customAvatar : undefined} avatarEmoji={bottom === myColor ? profile.avatar : undefined} roleTag={bottom === myColor ? profile.roleTag : undefined} />
 <div className="flex flex-col gap-2 lg:hidden">
-{!focusMode && <TurnPanel state={state} inCheck={checked} compact />}
 <ActionPanel state={state} prompt={prompt} dispatch={(action) => { if (mode === 'p2p' && action.type === 'CARD_CONFIRM' && state.pending) duelRef.current?.send({ type: 'CARD', uid: state.pending.uid, targets: state.pending.selection, option: action.option }); if (mode === 'p2p' && action.type === 'SKIP_BONUS') duelRef.current?.send({ type: 'SKIP_BONUS' }); dispatch(action) }} />
 {!focusMode && <HandPanel state={state} canPlay={canPlayCards(state) && !locked} dispatch={dispatch} myColor={myColor} hideOpponentHand={mode === "p2p"} compact />}
 </div>
-<footer className="relative flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-0 sm:px-3 py-2">
+<footer className="relative flex shrink-0 items-center justify-between gap-1.5 border-t border-border bg-card/95 px-2 py-1.5 sm:rounded-xl sm:border-2 sm:px-3">
 <span className="flex items-center gap-1">
-  <Button size="sm" variant="outline" disabled={totalPlies === 0 || reviewPly === 0} className="h-9 px-3 font-display text-sm" onClick={() => setReviewPly((p) => p === null ? Math.max(0, totalPlies - 2) : Math.max(0, p - 1))}>←</Button>
-  <Button size="sm" variant="outline" disabled={reviewPly === null} className="h-9 px-3 font-display text-sm" onClick={() => setReviewPly((p) => p === null || p + 1 >= totalPlies - 1 ? null : p + 1)}>→</Button>
-  {reviewPly !== null && (
-    <Button size="sm" className="h-9 bg-amber-400 px-2.5 font-display text-xs text-slate-950 hover:bg-amber-300" onClick={() => setReviewPly(null)}>В игру</Button>
-  )}
-</span>
-<span className="flex flex-wrap items-center gap-1.5">
-{!gameEnded && (
+{!gameEnded ? (
 <>
-<Button size="sm" variant="outline" disabled={drawOfferSent} className="h-8 text-xs" onClick={() => {
+<Button size="sm" variant="outline" disabled={drawOfferSent} className="h-10 px-2.5 text-xs" onClick={() => {
 if (mode === 'p2p') { setDrawOfferSent(true); duelRef.current?.send({ type: 'DRAW_OFFER' }) }
 else { sound.playWin(); setManualResult({ winner: null, reason: 'Ничья по соглашению' }) }
-}}><Handshake className="size-3.5 text-sky-400" />{drawOfferSent ? 'Ждём ответа...' : 'Ничья'}</Button>
-<Button size="sm" variant="outline" className="h-8 text-xs text-rose-400" onClick={() => { if (!window.confirm('Сдаться и завершить партию?')) return; sound.playCapture(); const w = myColor === 'w' ? 'b' : 'w'; setManualResult({ winner: w, reason: 'Сдача' }); if (mode === 'p2p') duelRef.current?.send({ type: 'RESIGN', winner: w, reason: 'resign' }) }}><Flag className="size-3.5" />Сдаться</Button>
+}}><Handshake className="size-4 text-sky-400" /><span className="hidden sm:inline">{drawOfferSent ? 'Ждём...' : 'Ничья'}</span></Button>
+<Button size="sm" variant="outline" className="h-10 px-2.5 text-xs text-rose-400" onClick={() => { if (!window.confirm('Сдаться и завершить партию?')) return; sound.playCapture(); const w = myColor === 'w' ? 'b' : 'w'; setManualResult({ winner: w, reason: 'Сдача' }); if (mode === 'p2p') duelRef.current?.send({ type: 'RESIGN', winner: w, reason: 'resign' }) }}><Flag className="size-4" /></Button>
 </>
+) : mode !== 'p2p' && (
+<Button size="sm" variant="outline" className="h-10 px-2.5 text-xs" onClick={() => initMatch()}><RotateCcw className="size-4" />Заново</Button>
 )}
 </span>
-<span className="flex items-center gap-2">
-{mode !== 'p2p' && <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => initMatch()}><RotateCcw className="size-3.5" />Заново</Button>}
-<Button size="sm" variant={mobileChatOpen ? "default" : "outline"} className="relative h-8 text-xs xl:hidden" onClick={() => { setMobileChatOpen((o) => !o); setUnreadChat(0) }}><MessageSquare className="size-3.5" />Чат{unreadChat > 0 && !mobileChatOpen && <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{unreadChat}</span>}</Button><QuickPhraseWheel phrases={settings.quickPhrases} onSelect={(phrase) => sendChat(phrase, true)} />
+<span className="flex items-center gap-1.5">
+  <Button size="sm" variant="outline" disabled={totalPlies === 0 || reviewPly === 0} className="h-10 px-3.5 font-display text-base" onClick={() => setReviewPly((p) => p === null ? Math.max(0, totalPlies - 2) : Math.max(0, p - 1))}>←</Button>
+  <Button size="sm" variant="outline" disabled={reviewPly === null} className="h-10 px-3.5 font-display text-base" onClick={() => setReviewPly((p) => p === null || p + 1 >= totalPlies - 1 ? null : p + 1)}>→</Button>
+  {reviewPly !== null && (
+    <Button size="sm" className="h-10 bg-amber-400 px-2.5 font-display text-xs text-slate-950" onClick={() => setReviewPly(null)}>В игру</Button>
+  )}
+</span>
+<span className="flex items-center gap-1.5">
+<Button size="sm" variant={mobileChatOpen ? "default" : "outline"} className="relative h-10 px-3 text-xs xl:hidden" onClick={() => { setMobileChatOpen((o) => !o); setUnreadChat(0) }}><MessageSquare className="size-4" />Чат{unreadChat > 0 && !mobileChatOpen && <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{unreadChat}</span>}</Button>
+<QuickPhraseWheel phrases={settings.quickPhrases} onSelect={(phrase) => sendChat(phrase, true)} />
 </span>
 </footer>
 {!focusMode && mobileChatOpen && <MatchChatPanel messages={chatMessages} onSend={sendChat} className="mt-1 h-48 xl:hidden" />}

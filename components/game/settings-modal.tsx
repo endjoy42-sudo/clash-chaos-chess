@@ -28,6 +28,7 @@ export function SettingsModal({
   const [statusMsg, setStatusMsg] = useState('')
   const [showAllEffects, setShowAllEffects] = useState(false)
   const [dragPhrase, setDragPhrase] = useState<string | null>(null)
+  const [dragFromSlot, setDragFromSlot] = useState<number | null>(null)
   const defSlots = ["Удачи! 🍀", "Отличный ход! 👏", "Ну и ну! 😲", "Хорошая игра! 🤝", "Спасибо! 👑", "Упс! 😅"]
   const chatSlots = Array.from({ length: 6 }, (_, i) => settings.quickPhrases?.[i] ?? defSlots[i])
   const extraPhrases = ["GGWP", "Watch demo", ...defSlots]
@@ -285,7 +286,81 @@ export function SettingsModal({
                     <div className="relative flex h-20 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-indigo-950/70">
                       <span className="text-2xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)]">♾️</span>
                     </div>
-                    <span className="p-1.5 font-display text-[11px]">Бесконечность</span></button></div>{!showAllEffects && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/85 to-transparent" />}</div><button type="button" onClick={() => setShowAllEffects(v => !v)} className="w-full rounded-xl border border-amber-400/50 bg-popover/90 py-2 font-display text-xs text-amber-300">{showAllEffects ? "Свернуть эффекты ▲" : "Развернуть все эффекты ▼"}</button></article><article className="space-y-2.5 border-t border-border pt-3"><strong className="block font-display text-sm">Чат</strong><div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-popover/70 p-3"><div className="relative size-64 rounded-full border-2 border-amber-400/70 bg-slate-950/92 shadow-xl"><svg viewBox="0 0 256 256" className="absolute inset-0 size-full">{[-90,-30,30,90,150,-150].map((a,i)=>{const s=((a-30)*Math.PI)/180,e=((a+30)*Math.PI)/180;return <path key={i} d={`M ${128+Math.cos(s)*30} ${128+Math.sin(s)*30} L ${128+Math.cos(s)*122} ${128+Math.sin(s)*122} A 122 122 0 0 1 ${128+Math.cos(e)*122} ${128+Math.sin(e)*122} L ${128+Math.cos(e)*30} ${128+Math.sin(e)*30} A 30 30 0 0 0 ${128+Math.cos(s)*30} ${128+Math.sin(s)*30} Z`} fill={dragPhrase?"rgba(245,158,11,0.16)":"rgba(30,41,59,0.45)"} stroke="rgba(251,191,36,0.35)" strokeWidth="1.5"/>})}<circle cx="128" cy="128" r="28" fill="#0f172a" stroke="#f59e0b" strokeWidth="2"/></svg><span className="absolute inset-0 flex items-center justify-center font-display text-[10px] text-amber-300">Чат</span>{[-90,-30,30,90,150,-150].map((a,i)=>{const r=(a*Math.PI)/180;return <button key={i} type="button" onDragOver={e=>e.preventDefault()} onDrop={()=>{if(!dragPhrase)return;const n=[...chatSlots];n[i]=dragPhrase;onChange({quickPhrases:n});setDragPhrase(null)}} onClick={()=>{if(!dragPhrase)return;const n=[...chatSlots];n[i]=dragPhrase;onChange({quickPhrases:n});setDragPhrase(null)}} style={{left:128+Math.cos(r)*80,top:128+Math.sin(r)*80,transform:"translate(-50%,-50%)"}} className={cn("absolute w-20 rounded-lg px-1 py-0.5 text-center font-display text-[11px] leading-tight",dragPhrase?"ring-1 ring-amber-400 bg-amber-500/20 text-amber-200 animate-pulse":"text-slate-200")}>{chatSlots[i]}</button>})}</div><div className="flex flex-wrap justify-center gap-1.5">{extraPhrases.map(p=><button key={p} type="button" draggable onDragStart={()=>setDragPhrase(p)} onClick={()=>setDragPhrase(v=>v===p?null:p)} className={cn("rounded-xl border-2 px-3 py-1.5 font-display text-xs transition select-none",dragPhrase===p?"border-amber-400 bg-amber-500/25 text-amber-200 scale-105":"border-amber-500/50 bg-slate-800/90 text-slate-100")}>{p}</button>)}</div></div></article>
+                    <span className="p-1.5 font-display text-[11px]">Бесконечность</span></button></div>{!showAllEffects && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/85 to-transparent" />}</div><button type="button" onClick={() => setShowAllEffects(v => !v)} className="w-full rounded-xl border border-amber-400/50 bg-popover/90 py-2 font-display text-xs text-amber-300">{showAllEffects ? "Свернуть эффекты ▲" : "Развернуть все эффекты ▼"}</button></article><article className="space-y-2.5 border-t border-border pt-3"><strong className="block font-display text-sm">Чат</strong>
+                <div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-popover/70 p-3">
+                  <div className="relative size-64 rounded-full border-2 border-amber-400/70 bg-slate-950/92 shadow-xl">
+                    <svg viewBox="0 0 256 256" className="absolute inset-0 size-full">
+                      {ANGLES.map((a, i) => {
+                        const s = ((a - 30) * Math.PI) / 180, e = ((a + 30) * Math.PI) / 180
+                        return <path key={i} d={`M ${128 + Math.cos(s)*30} ${128 + Math.sin(s)*30} L ${128 + Math.cos(s)*122} ${128 + Math.sin(s)*122} A 122 122 0 0 1 ${128 + Math.cos(e)*122} ${128 + Math.sin(e)*122} L ${128 + Math.cos(e)*30} ${128 + Math.sin(e)*30} A 30 30 0 0 0 ${128 + Math.cos(s)*30} ${128 + Math.sin(s)*30} Z`} fill={dragPhrase ? "rgba(245, 158, 11, 0.18)" : "rgba(30, 41, 59, 0.45)"} stroke="rgba(251, 191, 36, 0.35)" strokeWidth="1.5" />
+                      })}
+                      <circle cx="128" cy="128" r="28" fill="#0f172a" stroke="#f59e0b" strokeWidth="2" />
+                    </svg>
+                    <span className="absolute inset-0 flex items-center justify-center font-display text-[10px] text-amber-300">Чат</span>
+                    {ANGLES.map((a, i) => {
+                      const r = (a * Math.PI) / 180
+                      const val = chatSlots[i]
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          draggable={Boolean(val)}
+                          onDragStart={() => { if (val) { setDragPhrase(val); setDragFromSlot(i) } }}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            if (!dragPhrase) return
+                            const n = [...chatSlots]
+                            if (dragFromSlot !== null) n[dragFromSlot] = n[i]
+                            n[i] = dragPhrase
+                            onChange({ quickPhrases: n })
+                            setDragPhrase(null); setDragFromSlot(null)
+                          }}
+                          onClick={() => {
+                            const n = [...chatSlots]
+                            if (dragPhrase) {
+                              if (dragFromSlot !== null) n[dragFromSlot] = n[i]
+                              n[i] = dragPhrase
+                              onChange({ quickPhrases: n })
+                              setDragPhrase(null); setDragFromSlot(null)
+                            } else if (val) {
+                              n[i] = ""
+                              onChange({ quickPhrases: n })
+                            }
+                          }}
+                          style={{ left: 128 + Math.cos(r) * 80, top: 128 + Math.sin(r) * 80, transform: "translate(-50%, -50%)" }}
+                          className={cn("absolute w-20 rounded-lg px-1 py-1 text-center font-display text-[11px] leading-tight transition", dragPhrase ? "ring-1 ring-amber-400 bg-amber-500/20 text-amber-200 animate-pulse" : val ? "text-slate-100 hover:bg-rose-500/20" : "border border-dashed border-amber-400/40 text-amber-400/50")}
+                        >
+                          {val || "+ пусто"}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragFromSlot !== null) {
+                        const n = [...chatSlots]; n[dragFromSlot] = ""
+                        onChange({ quickPhrases: n })
+                        setDragPhrase(null); setDragFromSlot(null)
+                      }
+                    }}
+                    className="flex min-h-[42px] w-full flex-wrap justify-center gap-1.5 rounded-xl border border-dashed border-amber-400/30 p-2"
+                  >
+                    {EXTRA_PHRASES.filter((p) => !chatSlots.includes(p)).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        draggable
+                        onDragStart={() => { setDragPhrase(p); setDragFromSlot(null) }}
+                        onClick={() => { setDragFromSlot(null); setDragPhrase((v) => (v === p ? null : p)) }}
+                        className={cn("rounded-xl border-2 px-3 py-1.5 font-display text-xs transition select-none", dragPhrase === p ? "border-amber-400 bg-amber-500/25 text-amber-200 scale-105" : "border-amber-500/50 bg-slate-800/90 text-slate-100")}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </article>
             </>
           )}
 
