@@ -152,7 +152,6 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const isGravity = sandevistanEnabled && trailStyle === 'gravity'
   const cellPieceRefs = useRef<(HTMLDivElement | null)[]>([])
   const vortexRef = useRef<HTMLDivElement>(null)
-  const shockwaveRef = useRef<HTMLDivElement>(null)
 
   const currentDragPiece = drag?.moved ? state.board[drag.sq] : null
   if (currentDragPiece) {
@@ -287,7 +286,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       const bRect = boardRef.current?.getBoundingClientRect()
       if (d && d.moved && bRect) {
         const cellW = bRect.width / 8
-        const maxR = cellW * 1.85
+        const maxR = cellW * 1.35
         if (vortexRef.current) {
           vortexRef.current.style.transform = `translate3d(${d.x}px, ${d.y}px, 0) translate(-50%, -50%)`
         }
@@ -352,16 +351,6 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     }
     const onUp = (e: PointerEvent) => {
       const d = dragRef.current
-      if (d?.moved && isGravity && shockwaveRef.current) {
-        const sw = shockwaveRef.current
-        sw.style.left = `${e.clientX}px`
-        sw.style.top = `${e.clientY}px`
-        sw.classList.remove('animate-ping')
-        void sw.offsetWidth
-        sw.style.opacity = '1'
-        sw.classList.add('animate-ping')
-        setTimeout(() => { if (sw) sw.style.opacity = '0' }, 380)
-      }
       setDrag(null)
       if (!d?.moved) return
       const target = squareFromPoint(e.clientX, e.clientY)
@@ -698,28 +687,20 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
           style={{
             left: 0,
             top: 0,
-            width: sqSize * 2.4,
-            height: sqSize * 2.4,
+            width: sqSize * 1.35,
+            height: sqSize * 1.35,
             transform: `translate3d(${drag?.x ?? 0}px, ${drag?.y ?? 0}px, 0) translate(-50%, -50%)`,
             willChange: 'transform',
           }}
         >
           <div
-            className="absolute inset-0 rounded-full"
+            className="absolute inset-0 rounded-full border border-sky-300/45 shadow-[0_0_16px_rgba(56,189,248,0.35),inset_0_0_12px_rgba(56,189,248,0.25)]"
             style={{
-              background: 'radial-gradient(circle, rgba(99,102,241,0.42) 0%, rgba(168,85,247,0.22) 45%, transparent 72%)',
+              background: 'radial-gradient(circle, rgba(56,189,248,0.18) 0%, rgba(99,102,241,0.08) 55%, transparent 75%)',
             }}
           />
-          <div className="absolute inset-[14%] animate-spin rounded-full border-2 border-dashed border-indigo-300/60" style={{ animationDuration: '1.6s' }} />
-          <div className="absolute inset-[30%] animate-spin rounded-full border-2 border-dotted border-sky-200/80" style={{ animationDuration: '0.8s', animationDirection: 'reverse' }} />
         </div>
       )}
-
-      <div
-        ref={shockwaveRef}
-        className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-indigo-300/80 bg-indigo-400/20 opacity-0"
-        style={{ width: sqSize * 1.6, height: sqSize * 1.6, animationDuration: '0.38s' }}
-      />
 
       {activeDragPiece && drag && (
         <>

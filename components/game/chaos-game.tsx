@@ -59,6 +59,7 @@ const [rematchOffer, setRematchOffer] = useState(false)
 const [rematchSent, setRematchSent] = useState(false)
 const [rematchDeclined, setRematchDeclined] = useState(false)
 const [flipped, setFlipped] = useState(false)
+  const [reviewPly, setReviewPly] = useState<number | null>(null)
 const [sandboxOpen, setSandboxOpen] = useState(false)
 const [coachMode, setCoachMode] = useState(false)
 const [coachHintSquares, setCoachHintSquares] = useState<number[]>([])
@@ -361,7 +362,7 @@ const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "
 return (
 <main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex min-h-dvh flex-col', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
 <header className="sticky top-0 z-30 border-b-2 border-border bg-popover/95 pt-[calc(var(--tg-top,0px)+3.2rem)] shadow-[0_4px_0_rgb(0_0_0/0.35)] backdrop-blur lg:pt-0">
-<section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 lg:px-6">
+<section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-0 sm:px-3 py-1.5 sm:py-2.5 lg:px-6">
 <span className="flex items-center gap-2">
 <Button variant="outline" size="sm" className="border-2" onClick={backToMenu}><ArrowLeft className="size-4" />Меню</Button>
 <span>
@@ -385,13 +386,13 @@ return (
 </nav>
 </section>
 </header>
-<section className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-3 lg:flex-row lg:items-start lg:justify-center lg:gap-5 lg:p-6">
+<section className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 py-2 px-0 sm:p-3 lg:flex-row lg:items-start lg:justify-center lg:gap-5 lg:p-6">
 {!focusMode && (
 <MatchChatPanel messages={chatMessages} onSend={sendChat} className="hidden h-[560px] w-64 shrink-0 xl:flex" />
 )}
 <article className={cn("mx-auto flex w-full max-w-[640px] flex-col gap-2 lg:mx-0 lg:w-[min(calc(100dvh-11rem),46rem)] lg:max-w-none lg:flex-none", shaking && "animate-board-shake")} onAnimationEnd={() => setShaking(false)}>
 {coachMode && !gameEnded && (
-<div className="flex h-[80px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-3 py-2 text-xs shadow-sm">
+<div className="flex h-[80px] items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400/70 bg-popover px-0 sm:px-3 py-2 text-xs shadow-sm">
 {coachTip ? (() => {
 const tip = coachTip
 return (
@@ -416,7 +417,7 @@ return (
 )}
 </div>
 )}
-{mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
+{mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-0 sm:px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
 <MoveStrip log={state.log} />
 <PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} roleTag={top !== myColor ? remoteOpp?.roleTag : undefined} />
 <ChessBoard
@@ -439,7 +440,7 @@ overlay={
 <>
 <BoardVfxLayer events={vfxList} flipped={flipped} />
 {playerEmote && (
-<p className="animate-chaos-pop pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-2xl border-2 border-primary bg-popover/95 px-4 py-1.5 font-display text-sm text-primary shadow-xl">{playerEmote}</p>
+<p className="animate-chaos-pop pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-2xl border-2 border-primary bg-popover/95 px-0 sm:px-4 py-1.5 font-display text-sm text-primary shadow-xl">{playerEmote}</p>
 )}
 <GameOverOverlay
   open={gameEnded}
@@ -481,8 +482,8 @@ overlay={
   mode={mode}
 />
 {!gameEnded && drawOfferedByOpp && (
-<section className="absolute inset-0 z-40 flex items-center justify-center bg-popover/80 p-4 backdrop-blur-[2px]">
-<article className="animate-chaos-pop flex flex-col items-center gap-3 rounded-2xl border-2 border-sky-400 bg-card px-6 py-5 text-center shadow-2xl">
+<section className="absolute inset-0 z-40 flex items-center justify-center bg-popover/80 py-2 px-0 sm:p-4 backdrop-blur-[2px]">
+<article className="animate-chaos-pop flex flex-col items-center gap-1.5 sm:gap-3 rounded-2xl border-2 border-sky-400 bg-card px-6 py-5 text-center shadow-2xl">
 <Handshake className="size-9 text-sky-400" />
 <h3 className="font-display text-xl">Предложена ничья</h3>
 <p className="text-xs text-muted-foreground">Соперник предлагает завершить партию вничью</p>
@@ -507,7 +508,7 @@ overlay={
 <ActionPanel state={state} prompt={prompt} dispatch={(action) => { if (mode === 'p2p' && action.type === 'CARD_CONFIRM' && state.pending) duelRef.current?.send({ type: 'CARD', uid: state.pending.uid, targets: state.pending.selection, option: action.option }); if (mode === 'p2p' && action.type === 'SKIP_BONUS') duelRef.current?.send({ type: 'SKIP_BONUS' }); dispatch(action) }} />
 {!focusMode && <HandPanel state={state} canPlay={canPlayCards(state) && !locked} dispatch={dispatch} myColor={myColor} hideOpponentHand={mode === "p2p"} compact />}
 </div>
-<footer className="relative flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2">
+<footer className="relative flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-0 sm:px-3 py-2">
 <span className="flex flex-wrap items-center gap-1.5">
 {!gameEnded && (
 <>
@@ -582,7 +583,7 @@ const active = state.turn === color && !state.result
 const count = state.hands[color].length
 const { adv, icons } = useMemo(() => getMat(state.board, color), [state.board, color])
 return (
-<p className={cn('flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 shadow-[0_3px_0_rgb(0_0_0/0.25)] transition-colors', active ? 'border-primary bg-card' : 'border-border/60 bg-card/60')}>
+<p className={cn('flex items-center justify-between gap-2 rounded-xl border-2 px-0 sm:px-3 py-2 shadow-[0_3px_0_rgb(0_0_0/0.25)] transition-colors', active ? 'border-primary bg-card' : 'border-border/60 bg-card/60')}>
 <span className="flex min-w-0 items-center gap-2">
 {avatarImg || avatarEmoji ? <UserAvatar avatar={avatarEmoji ?? '🤴'} customAvatar={avatarImg} size="sm" /> : <span aria-hidden className={cn('size-4 shrink-0 rounded-full border-2', color === 'w' ? 'border-board-dark bg-board-light' : 'border-board-light bg-popover')} />}
 <strong className="truncate font-display text-sm">{customTitle ?? COLOR_NAME[color]}</strong>

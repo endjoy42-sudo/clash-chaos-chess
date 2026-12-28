@@ -241,9 +241,7 @@ export function SettingsModal({
                         : 'border-border bg-popover/60 text-foreground',
                     )}
                   >
-                    <div className="relative flex h-16 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-amber-950/50">
-                      <span className="text-2xl drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">👑</span>
-                    </div>
+                    <div className="relative flex h-20 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-amber-950/50"><img src="/cards/emperor.png" alt="Нимб Императора" className="h-full w-full object-cover object-[50%_22%]" /></div>
                     <span className="p-1.5 font-display text-[11px]">Нимб Императора</span>
                   </button>
 
@@ -281,10 +279,10 @@ export function SettingsModal({
                         : 'border-border bg-popover/60 text-foreground',
                     )}
                   >
-                    <div className="relative flex h-16 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-indigo-950/70">
-                      <span className="text-2xl drop-shadow-[0_0_10px_rgba(129,140,248,0.85)]">🌀</span>
+                    <div className="relative flex h-20 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-indigo-950/70">
+                      <span className="text-2xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)]">♾️</span>
                     </div>
-                    <span className="p-1.5 font-display text-[11px]">Гравитация</span>
+                    <span className="p-1.5 font-display text-[11px]">Бесконечность</span>
                   </button>
                 </div>
               </article>
