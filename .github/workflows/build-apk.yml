@@ -18,6 +18,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install --legacy-peer-deps
+      - name: Build static web bundle
+        run: npm run build
       - name: Sync Capacitor Android
         run: npx cap sync android
       - name: Build Debug APK

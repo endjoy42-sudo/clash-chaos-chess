@@ -1,9 +1,5 @@
 {
   "appId": "com.clashchaos.chess",
-  "appName": "Chaos Chess",
-  "webDir": "public",
-  "server": {
-    "url": "https://clash-chaos-chess-9dwk.vercel.app",
-    "cleartext": true
-  }
+  "appName": "Chaoss",
+  "webDir": "out"
 }
