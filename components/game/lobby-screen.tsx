@@ -102,12 +102,12 @@ return (
 )}
 <header className="tma-safe-top flex items-center justify-between border-b border-border/80 bg-popover/90 px-4 pb-2.5 lg:hidden">
 <button type="button" onClick={() => { setNewGameOpen(false); setTab('profile') }} className="flex items-center gap-2"><UserAvatar avatar={profile.avatar} customAvatar={profile.customAvatar} size="sm" /><span className="flex items-center gap-1 rounded-lg bg-card px-2 py-0.5 text-xs font-bold text-amber-400"><Flame className="size-3.5 fill-amber-400" />{profile.streak}</span></button>
-<span className="flex items-center gap-1.5 font-display text-base text-outline"><Crown className="size-5 text-emerald-400" />ClashChaos</span>
+<span className="flex items-center gap-1.5 font-display text-base text-outline"><Crown className="size-5 text-emerald-400" />Chaoss</span>
 <span className="flex items-center gap-1.5"><strong className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-display text-xs text-amber-300">🏆 {profile.trophies}</strong><Button variant="ghost" size="sm" className="size-8 p-0" onClick={onToggleMute}>{muted ? <VolumeX className="size-4 text-destructive" /> : <Volume2 className="size-4 text-primary" />}</Button></span>
 </header>
 <aside className="hidden w-64 shrink-0 flex-col justify-between border-r-2 border-border bg-popover/95 p-4 lg:flex">
 <div className="space-y-4">
-<div className="flex items-center gap-2 font-display text-xl text-outline"><Crown className="size-6 text-emerald-400" />ClashChaos</div>
+<div className="flex items-center gap-2 font-display text-xl text-outline"><Crown className="size-6 text-emerald-400" />Chaoss</div>
 <button type="button" onClick={() => { setNewGameOpen(false); setTab('profile') }} className="flex w-full items-center gap-2.5 rounded-2xl border-2 border-border bg-card p-2.5 text-left transition hover:border-primary">
 <UserAvatar avatar={profile.avatar} customAvatar={profile.customAvatar} size="sm" />
 <span className="min-w-0 flex-1">

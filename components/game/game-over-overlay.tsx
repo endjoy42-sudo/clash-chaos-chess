@@ -162,14 +162,14 @@ export function GameOverOverlay({
   const isDraw = finalWinner === null
   const resultTitle = isWin ? 'Победа!' : isDraw ? 'Ничья' : 'Поражение'
 
-  const shareText = `⚔️ Chaos Chess\nРезультат: ${resultTitle} (${finalReason})\nТочность: ${myAcc}%\nИграй в Telegram: https://t.me/ClashChaosChessBot`
+  const shareText = `⚔️ Chaos Chess\nРезультат: ${resultTitle} (${finalReason})\nТочность: ${myAcc}%\nИграй в Telegram: https://t.me/ChaossChessBot`
 
   const handleShare = () => {
     navigator.clipboard?.writeText?.(shareText).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
-    const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ClashChaosChessBot')}&text=${encodeURIComponent(shareText)}`
+    const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ChaossChessBot')}&text=${encodeURIComponent(shareText)}`
     if (typeof window !== 'undefined' && (window as any).Telegram?.WebApp?.openTelegramLink) {
       (window as any).Telegram.WebApp.openTelegramLink(url)
     } else {
