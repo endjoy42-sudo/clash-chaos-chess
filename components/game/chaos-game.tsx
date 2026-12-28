@@ -379,8 +379,6 @@ const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "
 <UserPlus className="size-4" />
 </Button>
 )}
-<Button variant="outline" size="sm" className={cn("border-2", coachMode && "border-amber-400 bg-amber-500/20 text-amber-200")} onClick={() => { setCoachMode((c) => !c); setCoachHintSquares([]) }}><Crown className="size-4 text-amber-400" /></Button>
-<Button variant="outline" size="sm" className="border-2" onClick={() => setReviewMatch({ log: state.log, frames: [...framesRef.current], title: "Разбор партии" })}><Sparkles className="size-4 text-cyan-400" /></Button>
 <Button variant="outline" size="sm" className="border-2" onClick={() => setSettingsOpen(true)}><Palette className="size-4 text-primary" /></Button>
 <Button variant="outline" size="sm" className={cn("border-2", focusMode && "border-primary bg-primary/20")} onClick={() => setFocusMode((f) => !f)}>{focusMode ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button>
 <Button variant="outline" size="sm" className="border-2" onClick={toggleMute}>{muted ? <VolumeX className="size-4 text-destructive" /> : <Volume2 className="size-4 text-primary" />}</Button>
