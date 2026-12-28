@@ -505,7 +505,7 @@ overlay={
 </>
 }
 />
-<PlayerStrip color={bottom} state={state} customTitle={bottom === myColor ? `${settings.flair} ${profile.name} (${profile.trophies})` : undefined} clockSec={settings.timeControl !== 'none' ? clocks[bottom] : undefined} avatarImg={bottom === myColor ? profile.customAvatar : undefined} avatarEmoji={bottom === myColor ? profile.avatar : undefined} roleTag={bottom === myColor ? profile.roleTag : undefined} />
+<div className="flex items-center gap-1.5 px-1 sm:px-0"><div className="min-w-0 flex-1"><PlayerStrip color={bottom} state={state} customTitle={bottom === myColor ? `${settings.flair} ${profile.name} (${profile.trophies})` : undefined} clockSec={settings.timeControl !== 'none' ? clocks[bottom] : undefined} avatarImg={bottom === myColor ? profile.customAvatar : undefined} avatarEmoji={bottom === myColor ? profile.avatar : undefined} roleTag={bottom === myColor ? profile.roleTag : undefined} /></div><QuickPhraseWheel phrases={settings.quickPhrases} onSelect={(phrase) => sendChat(phrase, true)} /></div>
 <div className="flex flex-col gap-2 lg:hidden">
 <ActionPanel state={state} prompt={prompt} dispatch={(action) => { if (mode === 'p2p' && action.type === 'CARD_CONFIRM' && state.pending) duelRef.current?.send({ type: 'CARD', uid: state.pending.uid, targets: state.pending.selection, option: action.option }); if (mode === 'p2p' && action.type === 'SKIP_BONUS') duelRef.current?.send({ type: 'SKIP_BONUS' }); dispatch(action) }} />
 {!focusMode && <HandPanel state={state} canPlay={canPlayCards(state) && !locked} dispatch={dispatch} myColor={myColor} hideOpponentHand={mode === "p2p"} compact />}
@@ -533,7 +533,7 @@ else { sound.playWin(); setManualResult({ winner: null, reason: 'Ничья по
 </span>
 <span className="flex items-center gap-1.5">
 <Button size="sm" variant={mobileChatOpen ? "default" : "outline"} className="relative h-10 px-3 text-xs xl:hidden" onClick={() => { setMobileChatOpen((o) => !o); setUnreadChat(0) }}><MessageSquare className="size-4" />Чат{unreadChat > 0 && !mobileChatOpen && <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{unreadChat}</span>}</Button>
-<QuickPhraseWheel phrases={settings.quickPhrases} onSelect={(phrase) => sendChat(phrase, true)} />
+
 </span>
 </footer>
 {!focusMode && mobileChatOpen && <MatchChatPanel messages={chatMessages} onSend={sendChat} className="mt-1 h-48 xl:hidden" />}
