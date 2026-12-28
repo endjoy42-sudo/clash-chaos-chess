@@ -16,7 +16,7 @@ export function MatchChatPanel({ messages, onSend, className }: { messages: Chat
     <aside className={cn('flex flex-col rounded-2xl border-2 border-border bg-card/95 p-3 shadow-lg', className)}>
       <header className="mb-2 flex items-center gap-1.5 border-b border-border/70 pb-1.5 font-display text-xs text-muted-foreground"><MessageCircle className="size-3.5 text-primary" />Чат партии</header>
       <div className="min-h-[100px] flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
-        {messages.length === 0 ? <p className="py-4 text-center text-[11px] text-muted-foreground">Напиши сопернику или зажми кнопку колеса →</p> : messages.map((m) => (
+        {messages.length === 0 ? <p className="py-4 text-center text-[11px] text-muted-foreground">Напиши сопернику или отправь фразу справа →</p> : messages.map((m) => (
           <div key={m.id} className={cn('flex flex-col', m.from === 'me' ? 'items-end' : 'items-start')}>
             <span className="mb-0.5 text-[10px] text-muted-foreground">{m.author}</span>
             <span className={cn('max-w-[90%] rounded-xl px-2.5 py-1 leading-snug break-words', m.from === 'me' ? (m.isQuick ? 'border border-amber-400/50 bg-amber-500/20 font-display text-amber-200' : 'bg-primary text-primary-foreground') : (m.isQuick ? 'border border-sky-400/50 bg-sky-500/20 font-display text-sky-200' : 'bg-popover text-foreground'))}>{m.text}</span>
@@ -37,24 +37,20 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [cancelHover, setCancelHover] = useState(false)
   const originRef = useRef<{ x: number; y: number } | null>(null)
-  const startRef = useRef<{ x: number; y: number } | null>(null)
   const hoveredRef = useRef<number | null>(null)
   const cancelRef = useRef(false)
 
   const slots = Array.from({ length: 6 }, (_, i) => ({ text: phrases[i] ?? '', angle: ANGLES[i] }))
 
   function updateSector(clientX: number, clientY: number) {
-    const orig = originRef.current, st = startRef.current
-    if (!orig || !st) return
-
-    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 40) {
+    const orig = originRef.current
+    if (!orig) return
+    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 38) {
       hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
     }
     cancelRef.current = false; setCancelHover(false)
-
-    // Считаем направление строго от точки нажатия пальца (как в старой рабочей версии)
-    const dx = clientX - st.x
-    const dy = clientY - st.y
+    const dx = clientX - orig.x
+    const dy = clientY - orig.y
     if (Math.hypot(dx, dy) < 26) {
       hoveredRef.current = null; setHoveredIdx(null); return
     }
@@ -69,36 +65,45 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
   }
 
   function handleDown(e: React.PointerEvent<HTMLButtonElement>) {
-    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId)
-    const cx = Math.min(Math.max(e.clientX, 155), window.innerWidth - 165)
-    const cy = Math.min(Math.max(e.clientY, 185), window.innerHeight - 155)
-    originRef.current = { x: cx, y: cy }; startRef.current = { x: e.clientX, y: e.clientY }
-    hoveredRef.current = null; cancelRef.current = false; setHoveredIdx(null); setCancelHover(false); setWheelPos({ x: cx, y: cy })
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const cx = Math.min(Math.max(e.clientX, 155), window.innerWidth - 155)
+    const cy = Math.min(Math.max(e.clientY, 175), window.innerHeight - 155)
+    originRef.current = { x: cx, y: cy }
+    hoveredRef.current = null; cancelRef.current = false
+    setHoveredIdx(null); setCancelHover(false); setWheelPos({ x: cx, y: cy })
   }
 
-  function closeWheel(send: boolean) {
+  function handleMove(e: React.PointerEvent<HTMLButtonElement>) {
+    if (!originRef.current) return
+    updateSector(e.clientX, e.clientY)
+  }
+
+  function handleUp() {
     if (!originRef.current) return
     const chosen = hoveredRef.current, canceled = cancelRef.current
-    originRef.current = null; startRef.current = null; hoveredRef.current = null; cancelRef.current = false
+    originRef.current = null; hoveredRef.current = null; cancelRef.current = false
     setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
-    if (send && !canceled && chosen !== null && slots[chosen].text) onSelect(slots[chosen].text)
+    if (!canceled && chosen !== null && slots[chosen].text) onSelect(slots[chosen].text)
   }
 
   return (
     <>
-      <button type="button" onContextMenu={(e) => e.preventDefault()} onPointerDown={handleDown} onPointerMove={(e) => originRef.current && updateSector(e.clientX, e.clientY)} onPointerUp={() => closeWheel(true)} onPointerCancel={() => closeWheel(false)} className={cn('relative flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/80 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md')}>
+      <button type="button" onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={handleUp} className={cn('relative flex size-10 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/70 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md hover:brightness-110')}>
         <svg viewBox="0 0 32 32" className="size-6"><path d="M5 7C5 5.3 6.3 4 8 4H24C25.7 4 27 5.3 27 7V19C27 20.7 25.7 22 24 22H13L7 27V22H8C6.3 22 5 20.7 5 19V7Z" fill="currentColor" /><circle cx="11.5" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="16" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="20.5" cy="13" r="1.8" fill="#1e3a8a" /></svg>
       </button>
       {wheelPos && (
         <div className="pointer-events-none fixed inset-0 z-50">
-          <div style={{ left: wheelPos.x + 112, top: wheelPos.y - 135, transform: 'translate(-50%, -50%)' }} className={cn('absolute z-10 flex size-15 items-center justify-center rounded-full border-2 shadow-[0_0_25px_rgba(0,0,0,0.85)] transition-transform', cancelHover ? 'scale-115 border-amber-300 bg-amber-500/35 text-amber-200' : 'border-amber-400/80 bg-slate-950/95 text-amber-300')}>
-            <span className="font-display text-2xl leading-none">✕</span>
+          <div style={{ left: wheelPos.x + 112, top: wheelPos.y - 135, transform: 'translate(-50%, -50%)' }} className={cn('absolute z-10 flex size-14 items-center justify-center rounded-full border-2 shadow-[0_0_25px_rgba(0,0,0,0.85)] transition-transform', cancelHover ? 'scale-115 border-amber-300 bg-amber-500/35 text-amber-200' : 'border-amber-400/70 bg-slate-950/92 text-amber-300')}>
+            <span className="font-display text-xl leading-none">✕</span>
           </div>
           <div style={{ left: wheelPos.x, top: wheelPos.y, transform: 'translate(-50%, -50%)' }} className="relative size-72 rounded-full border-2 border-amber-400/70 bg-slate-950/92 shadow-[0_0_40px_rgba(0,0,0,0.85)]">
             <svg viewBox="0 0 288 288" className="absolute inset-0 size-full">
               {slots.map((p, i) => {
-                const s = ((p.angle - 30) * Math.PI) / 180, e = ((p.angle + 30) * Math.PI) / 180
-                return <path key={i} d={`M ${144 + Math.cos(s)*34} ${144 + Math.sin(s)*34} L ${144 + Math.cos(s)*138} ${144 + Math.sin(s)*138} A 138 138 0 0 1 ${144 + Math.cos(e)*138} ${144 + Math.sin(e)*138} L ${144 + Math.cos(e)*34} ${144 + Math.sin(e)*34} A 34 34 0 0 0 ${144 + Math.cos(s)*34} ${144 + Math.sin(s)*34} Z`} fill={hoveredIdx === i && p.text ? 'rgba(245, 158, 11, 0.38)' : 'rgba(30, 41, 59, 0.45)'} stroke="rgba(251, 191, 36, 0.35)" strokeWidth="1.5" />
+                const start = ((p.angle - 30) * Math.PI) / 180, end = ((p.angle + 30) * Math.PI) / 180
+                const x1 = 144 + Math.cos(start)*34, y1 = 144 + Math.sin(start)*34, x2 = 144 + Math.cos(start)*138, y2 = 144 + Math.sin(start)*138
+                const x3 = 144 + Math.cos(end)*138, y3 = 144 + Math.sin(end)*138, x4 = 144 + Math.cos(end)*34, y4 = 144 + Math.sin(end)*34
+                return <path key={i} d={`M ${x1} ${y1} L ${x2} ${y2} A 138 138 0 0 1 ${x3} ${y3} L ${x4} ${y4} A 34 34 0 0 0 ${x1} ${y1} Z`} fill={hoveredIdx === i && p.text ? 'rgba(245, 158, 11, 0.38)' : 'rgba(30, 41, 59, 0.45)'} stroke="rgba(251, 191, 36, 0.35)" strokeWidth="1.5" />
               })}
               <circle cx="144" cy="144" r="32" fill="#0f172a" stroke="#f59e0b" strokeWidth="2" />
             </svg>
