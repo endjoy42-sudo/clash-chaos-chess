@@ -18,6 +18,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install --legacy-peer-deps
+      - name: Generate Android icons and splash
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
       - name: Build static web bundle
         env:
           CAPACITOR_BUILD: "true"
