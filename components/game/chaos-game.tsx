@@ -60,13 +60,6 @@ const [rematchSent, setRematchSent] = useState(false)
 const [rematchDeclined, setRematchDeclined] = useState(false)
 const [flipped, setFlipped] = useState(false)
   const [reviewPly, setReviewPly] = useState<number | null>(null)
-  const totalPlies = framesRef.current.length;
-  const viewFrame = reviewPly !== null && framesRef.current[reviewPly] ? framesRef.current[reviewPly] : null;
-  const displayState = useMemo(() => {
-    if (!viewFrame) return state;
-    return { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove };
-  }, [state, viewFrame]);
-
 const [sandboxOpen, setSandboxOpen] = useState(false)
 const [coachMode, setCoachMode] = useState(false)
 const [coachHintSquares, setCoachHintSquares] = useState<number[]>([])
@@ -366,8 +359,15 @@ const bottom: Color = flipped ? "b" : "w"
 const oppTitle = mode === "bot" ? `${selectedBot.avatar} ${selectedBot.name} (${selectedBot.rating})` : remoteOpp ? `${remoteOpp.name} (${remoteOpp.trophies})` : undefined
 const finalWinner = state.result ? state.result.winner : timeoutWinner ?? manualResult?.winner ?? null
 const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "Пат!") : timeoutWinner ? "Время вышло!" : manualResult?.reason ?? ""
-return (
-<main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex min-h-dvh flex-col', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
+  const totalPlies = framesRef.current.length;
+  const viewFrame = reviewPly !== null && framesRef.current[reviewPly] ? framesRef.current[reviewPly] : null;
+  const displayState = useMemo(() => {
+    if (!viewFrame) return state;
+    return { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove };
+  }, [state, viewFrame]);
+
+  return (
+    <main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex min-h-dvh flex-col', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
 <header className="sticky top-0 z-30 border-b-2 border-border bg-popover/95 pt-[calc(var(--tg-top,0px)+3.2rem)] shadow-[0_4px_0_rgb(0_0_0/0.35)] backdrop-blur lg:pt-0">
 <section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-0 sm:px-3 py-1.5 sm:py-2.5 lg:px-6">
 <span className="flex items-center gap-2">
