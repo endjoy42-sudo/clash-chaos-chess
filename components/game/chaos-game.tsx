@@ -421,7 +421,7 @@ return (
 </div>
 )}
 {mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-0 sm:px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
-<div className="flex items-center gap-1.5 px-1.5 sm:px-0"><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 px-1.5 sm:px-0"><div className="min-w-0 flex-1"><MoveStrip log={state.log} activePly={reviewPly} onSelectPly={(idx) => setReviewPly(idx >= totalPlies - 1 ? null : idx)} /></div>{!focusMode && <div className="shrink-0 lg:hidden"><TurnPanel state={state} inCheck={checked} compact /></div>}</div></div>{!focusMode && <div className="shrink-0 lg:hidden"><TurnPanel state={state} inCheck={checked} compact /></div>}</div>
+<div className="flex items-center gap-1.5 px-1.5 sm:px-0"><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 px-1.5 sm:px-0"><div className="min-w-0 flex-1"><MoveStrip log={state.log} activePly={reviewPly} onSelectPly={(idx) => setReviewPly(idx >= totalPlies - 1 ? null : idx)} /></div>{!focusMode && <div className="shrink-0 lg:hidden"><TurnPanel state={state} inCheck={checked} compact /></div>}</div></div></div>
 <PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} roleTag={top !== myColor ? remoteOpp?.roleTag : undefined} />
 <ChessBoard
 state={displayState}

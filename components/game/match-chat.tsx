@@ -37,24 +37,13 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [cancelHover, setCancelHover] = useState(false)
   const originRef = useRef<{ x: number; y: number } | null>(null)
-  const startRef = useRef<{ x: number; y: number; t: number } | null>(null)
+  const startRef = useRef<{ x: number; y: number } | null>(null)
   const hoveredRef = useRef<number | null>(null)
   const cancelRef = useRef(false)
 
   const slots = Array.from({ length: 6 }, (_, i) => ({ text: phrases[i] ?? '', angle: ANGLES[i] }))
 
-  function updateSector(clientX: number, clientY: number) {
-    const orig = originRef.current, st = startRef.current
-    if (!orig || !st) return
-    if (Date.now() - st.t < 150 || Math.hypot(clientX - st.x, clientY - st.y) < 32) {
-      hoveredRef.current = null; cancelRef.current = false; setHoveredIdx(null); setCancelHover(false); return
-    }
-    if (Math.hypot(clientX - (orig.x + 115), clientY - (orig.y - 135)) <= 38) {
-      hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
-    }
-    cancelRef.current = false; setCancelHover(false)
-    const dx = clientX - orig.x, dy = clientY - orig.y
-    if (Math.hypot(dx, dy) < 28) { hoveredRef.current = null; setHoveredIdx(null); return }
+  function pickByAngle(dx: number, dy: number) {
     const deg = (Math.atan2(dy, dx) * 180) / Math.PI
     let best = 0, minDiff = 999
     slots.forEach((p, i) => {
@@ -62,33 +51,56 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
       if (diff > 180) diff = 360 - diff
       if (diff < minDiff) { minDiff = diff; best = i }
     })
-    hoveredRef.current = best; setHoveredIdx(best)
+    return best
+  }
+
+  function updateSector(clientX: number, clientY: number) {
+    const orig = originRef.current, st = startRef.current
+    if (!orig || !st) return
+    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 38) {
+      hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
+    }
+    cancelRef.current = false; setCancelHover(false)
+
+    const wdx = clientX - orig.x, wdy = clientY - orig.y
+    const wDist = Math.hypot(wdx, wdy)
+    if (wDist >= 26 && wDist <= 142) {
+      const idx = pickByAngle(wdx, wdy)
+      hoveredRef.current = idx; setHoveredIdx(idx); return
+    }
+
+    const sdx = clientX - st.x, sdy = clientY - st.y
+    if (Math.hypot(sdx, sdy) < 28) {
+      hoveredRef.current = null; setHoveredIdx(null); return
+    }
+    const idx = pickByAngle(sdx, sdy)
+    hoveredRef.current = idx; setHoveredIdx(idx)
   }
 
   function handleDown(e: React.PointerEvent<HTMLButtonElement>) {
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId)
     const cx = Math.min(Math.max(e.clientX, 155), window.innerWidth - 165)
     const cy = Math.min(Math.max(e.clientY, 185), window.innerHeight - 155)
-    originRef.current = { x: cx, y: cy }; startRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }
+    originRef.current = { x: cx, y: cy }; startRef.current = { x: e.clientX, y: e.clientY }
     hoveredRef.current = null; cancelRef.current = false; setHoveredIdx(null); setCancelHover(false); setWheelPos({ x: cx, y: cy })
   }
 
-  function handleUp() {
+  function closeWheel(send: boolean) {
     if (!originRef.current) return
     const chosen = hoveredRef.current, canceled = cancelRef.current
     originRef.current = null; startRef.current = null; hoveredRef.current = null; cancelRef.current = false
     setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
-    if (!canceled && chosen !== null && slots[chosen].text) onSelect(slots[chosen].text)
+    if (send && !canceled && chosen !== null && slots[chosen].text) onSelect(slots[chosen].text)
   }
 
   return (
     <>
-      <button type="button" onPointerDown={handleDown} onPointerMove={(e) => originRef.current && updateSector(e.clientX, e.clientY)} onPointerUp={handleUp} onPointerCancel={handleUp} className={cn('relative flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/80 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md')}>
+      <button type="button" onContextMenu={(e) => e.preventDefault()} onPointerDown={handleDown} onPointerMove={(e) => originRef.current && updateSector(e.clientX, e.clientY)} onPointerUp={() => closeWheel(true)} onPointerCancel={() => closeWheel(false)} className={cn('relative flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/80 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md')}>
         <svg viewBox="0 0 32 32" className="size-6"><path d="M5 7C5 5.3 6.3 4 8 4H24C25.7 4 27 5.3 27 7V19C27 20.7 25.7 22 24 22H13L7 27V22H8C6.3 22 5 20.7 5 19V7Z" fill="currentColor" /><circle cx="11.5" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="16" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="20.5" cy="13" r="1.8" fill="#1e3a8a" /></svg>
       </button>
       {wheelPos && (
         <div className="pointer-events-none fixed inset-0 z-50">
-          <div style={{ left: wheelPos.x + 115, top: wheelPos.y - 135, transform: 'translate(-50%, -50%)' }} className={cn('absolute z-10 flex size-15 items-center justify-center rounded-full border-2 shadow-[0_0_25px_rgba(0,0,0,0.85)] transition-transform', cancelHover ? 'scale-115 border-amber-300 bg-amber-500/35 text-amber-200' : 'border-amber-400/80 bg-slate-950/95 text-amber-300')}>
+          <div style={{ left: wheelPos.x + 112, top: wheelPos.y - 135, transform: 'translate(-50%, -50%)' }} className={cn('absolute z-10 flex size-15 items-center justify-center rounded-full border-2 shadow-[0_0_25px_rgba(0,0,0,0.85)] transition-transform', cancelHover ? 'scale-115 border-amber-300 bg-amber-500/35 text-amber-200' : 'border-amber-400/80 bg-slate-950/95 text-amber-300')}>
             <span className="font-display text-2xl leading-none">✕</span>
           </div>
           <div style={{ left: wheelPos.x, top: wheelPos.y, transform: 'translate(-50%, -50%)' }} className="relative size-72 rounded-full border-2 border-amber-400/70 bg-slate-950/92 shadow-[0_0_40px_rgba(0,0,0,0.85)]">
