@@ -366,7 +366,7 @@ return (
 <span className="flex items-center gap-2">
 <Button variant="outline" size="sm" className="border-2" onClick={backToMenu}><ArrowLeft className="size-4" />Меню</Button>
 <span>
-<h1 className="font-display text-base leading-none text-outline sm:text-xl">Clash Chaos Chess</h1>
+<h1 className="font-display text-base leading-none text-outline sm:text-xl">Chaos Chess</h1>
 <small className="text-[11px] text-muted-foreground">{mode === "p2p" ? "Онлайн 1 на 1" : mode === "bot" ? selectedBot.name : mode === "online" ? "Рейтинг" : "На двоих"}{openingName ? " · " + openingName : ""}</small>
 </span>
 </span>

@@ -7,7 +7,7 @@ import './globals.css'
 const rubik = Rubik({ subsets: ['latin', 'cyrillic'], variable: '--font-rubik' })
 const russo = Russo_One({ subsets: ['latin', 'cyrillic'], weight: '400', variable: '--font-russo' })
 export const metadata: Metadata = {
-title: 'Clash Chaos Chess — шахматы с картами хаоса',
+title: 'Chaos Chess — шахматы с картами хаоса',
 description: 'Локальная игра на двоих: классические шахматы, где после 10 полуходов открывается хаос и в бой вступают 31 карта в стиле Clash Royale.',
 generator: 'v0.app',
 icons: { icon: [ { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' }, { url: '/icon-dark-32x32.png', media: '(prefers-color-scheme: dark)' }, { url: '/icon.svg', type: 'image/svg+xml' } ], apple: '/apple-icon.png' },

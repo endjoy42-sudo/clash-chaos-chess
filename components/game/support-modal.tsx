@@ -16,7 +16,7 @@ export function SupportModal({ open, onClose, playerId }: { open: boolean; onClo
         </header>
         <section className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1 text-xs leading-relaxed">
           <article className="rounded-xl border border-border bg-popover/70 p-3">
-            <h3 className="mb-1 flex items-center gap-1.5 font-display text-sm text-primary"><BookOpen className="size-4" />Как работает Clash Chaos Chess?</h3>
+            <h3 className="mb-1 flex items-center gap-1.5 font-display text-sm text-primary"><BookOpen className="size-4" />Как работает Chaos Chess?</h3>
             <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
               <li><strong>Первые 10 полуходов:</strong> классический дебют без карт.</li>
               <li><strong>После 10-го полухода открывается ХАОС:</strong> игроки получают карты бойцов и заклинаний Clash Royale.</li>

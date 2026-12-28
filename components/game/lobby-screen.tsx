@@ -185,7 +185,7 @@ return (
 <div className="grid grid-cols-3 gap-2">
 <button type="button" onClick={() => setTab('friends')} className="cr-tile flex flex-col items-center gap-1.5 rounded-2xl p-3 text-center"><Search className="size-5 text-sky-300" /><strong className="text-xs">Найти</strong></button>
 <button type="button" onClick={() => setFriendChallengeOpen(true)} className="cr-tile flex flex-col items-center gap-1.5 rounded-2xl p-3 text-center"><CrSwordsIcon className="size-5" /><strong className="text-xs">Вызов</strong></button>
-<button type="button" onClick={() => { copyText(`Clash Chaos Chess ID: ${profile.playerId}`).then((ok) => { setCopiedProfile(ok); setTimeout(() => setCopiedProfile(false), 1600) }) }} className="cr-tile flex flex-col items-center gap-1.5 rounded-2xl p-3 text-center">{copiedProfile ? <Check className="size-5 text-emerald-400" /> : <Share2 className="size-5 text-amber-300" />}<strong className="text-xs">{copiedProfile ? 'Готово' : 'Мой ID'}</strong></button>
+<button type="button" onClick={() => { copyText(`Chaos Chess ID: ${profile.playerId}`).then((ok) => { setCopiedProfile(ok); setTimeout(() => setCopiedProfile(false), 1600) }) }} className="cr-tile flex flex-col items-center gap-1.5 rounded-2xl p-3 text-center">{copiedProfile ? <Check className="size-5 text-emerald-400" /> : <Share2 className="size-5 text-amber-300" />}<strong className="text-xs">{copiedProfile ? 'Готово' : 'Мой ID'}</strong></button>
 </div>
 {hostingCode && (
 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-xs">

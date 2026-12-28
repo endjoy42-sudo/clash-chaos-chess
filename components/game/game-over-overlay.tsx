@@ -162,7 +162,7 @@ export function GameOverOverlay({
   const isDraw = finalWinner === null
   const resultTitle = isWin ? 'Победа!' : isDraw ? 'Ничья' : 'Поражение'
 
-  const shareText = `⚔️ Clash Chaos Chess\nРезультат: ${resultTitle} (${finalReason})\nТочность: ${myAcc}%\nИграй в Telegram: https://t.me/ClashChaosChessBot`
+  const shareText = `⚔️ Chaos Chess\nРезультат: ${resultTitle} (${finalReason})\nТочность: ${myAcc}%\nИграй в Telegram: https://t.me/ClashChaosChessBot`
 
   const handleShare = () => {
     navigator.clipboard?.writeText?.(shareText).then(() => {
