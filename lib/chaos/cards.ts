@@ -4,8 +4,9 @@ export interface CardDef {
   id: CardId
   name: string
   rarity: Rarity
-  group: 'pawn' | 'major' | 'king'
+  group: 'pawn' | 'major' | 'king' | 'ultra'
   description: string
+  needsTarget?: boolean
 }
 
 export const RARITY_LABEL: Record<Rarity, string> = {
@@ -13,6 +14,7 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   rare: 'Редкая',
   epic: 'Эпическая',
   champion: 'Чемпион',
+  ultra: 'Ультра',
 }
 
 export const CARDS: CardDef[] = [
@@ -278,6 +280,15 @@ export const CARDS: CardDef[] = [
     rarity: 'epic',
     group: 'major',
     description: 'Вешается меткой на твою фигуру — при гибели на ближайшей свободной клетке появляется Яйцо Феникса на 1 ход соперника; если соперник не разобьёт яйцо за свой ход, фигура воскресает на этом месте.',
+  },
+  {
+    id: 'bungee_zombie',
+    name: 'Тарзанка',
+    rarity: 'ultra',
+    group: 'ultra',
+    needsTarget: false,
+    description:
+      'Ставит мишень на случайного врага (кроме Короля). Если за 1 ход не уйдёт с клетки — тарзанка утащит его!',
   },
 ]
 

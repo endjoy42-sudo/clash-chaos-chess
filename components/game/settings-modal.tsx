@@ -172,16 +172,121 @@ export function SettingsModal({
                 </ul>
               </article>
 
-              <article className="space-y-2 border-t border-border pt-3">
-                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-popover/60 p-3">
-                  <span>Эффект Сандевистан</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.sandevistan}
-                    onChange={(e) => onChange({ sandevistan: e.target.checked })}
-                    className="size-4 accent-amber-400"
-                  />
-                </label>
+              <article className="space-y-2.5 border-t border-border pt-3">
+                <strong className="block font-display text-sm">Эффекты при перетаскивании</strong>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: false })}
+                    className={cn(
+                      'flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      !settings.sandevistan
+                        ? 'border-primary bg-primary/15 text-foreground'
+                        : 'border-border bg-transparent text-muted-foreground',
+                    )}
+                  >
+                    <div className="flex h-16 w-full items-center justify-center border-b border-border/50 bg-transparent">
+                      <span className="text-xs opacity-40">Без эффекта</span>
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Обычный</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: true, trailStyle: 'sandevistan' })}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      settings.sandevistan && settings.trailStyle === 'sandevistan'
+                        ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                        : 'border-border bg-popover/60 text-foreground',
+                    )}
+                  >
+                    <div className="relative h-16 w-full overflow-hidden border-b border-border/50 bg-emerald-950">
+                      <img src="/cards/sandevistan.png" alt="Сандевистан" className="size-full object-cover" />
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Сандевистан</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: true, trailStyle: 'crimson' })}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      settings.sandevistan && (settings.trailStyle ?? 'crimson') === 'crimson'
+                        ? 'border-rose-500 bg-rose-950/60 text-rose-200'
+                        : 'border-border bg-popover/60 text-foreground',
+                    )}
+                  >
+                    <div className="relative h-16 w-full overflow-hidden border-b border-border/50 bg-[#1a0408]">
+                      <img
+                        src="/cards/crimson.png"
+                        alt="Кинг Кримсон"
+                        onError={(e) => {
+                          const el = e.currentTarget as HTMLImageElement
+                          if (!el.dataset.fb) { el.dataset.fb = '1'; el.src = '/cards/sandevistan.png'; el.style.filter = 'hue-rotate(195deg) saturate(1.6) brightness(0.75)' }
+                        }}
+                        className="size-full object-cover"
+                      />
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Кинг Кримсон</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: true, trailStyle: 'emperor' })}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      settings.sandevistan && settings.trailStyle === 'emperor'
+                        ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                        : 'border-border bg-popover/60 text-foreground',
+                    )}
+                  >
+                    <div className="relative flex h-16 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-amber-950/50">
+                      <span className="text-2xl drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">👑</span>
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Нимб Императора</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: true, trailStyle: 'pucci' })}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      settings.sandevistan && settings.trailStyle === 'pucci'
+                        ? 'border-amber-300 bg-amber-500/20 text-amber-100'
+                        : 'border-border bg-popover/60 text-foreground',
+                    )}
+                  >
+                    <div className="relative h-16 w-full overflow-hidden border-b border-border/50 bg-slate-900">
+                      <img
+                        src="/cards/pucci.png"
+                        alt="Made in Heaven"
+                        onError={(e) => {
+                          const el = e.currentTarget as HTMLImageElement
+                          if (!el.dataset.fb) { el.dataset.fb = '1'; el.src = '/cards/sandevistan.png'; el.style.filter = 'sepia(0.8) brightness(1.1) contrast(1.1)' }
+                        }}
+                        className="size-full object-cover"
+                      />
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Made in Heaven</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onChange({ sandevistan: true, trailStyle: 'gravity' })}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-xl border-2 text-center transition',
+                      settings.sandevistan && settings.trailStyle === 'gravity'
+                        ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200'
+                        : 'border-border bg-popover/60 text-foreground',
+                    )}
+                  >
+                    <div className="relative flex h-16 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-indigo-950/70">
+                      <span className="text-2xl drop-shadow-[0_0_10px_rgba(129,140,248,0.85)]">🌀</span>
+                    </div>
+                    <span className="p-1.5 font-display text-[11px]">Гравитация</span>
+                  </button>
+                </div>
               </article>
             </>
           )}

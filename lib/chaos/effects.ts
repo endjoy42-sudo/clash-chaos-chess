@@ -1,5 +1,6 @@
 import { findKing, forward, inCheck, isActive, lastRank, neighbors, offset, other, PIECE_NAME, rankOf, sqName } from './board'
 import { addLog, destroyAt, hasDashMoves, newId } from './engine'
+import { playBungeeScream } from './sfx'
 import type { BuffKind, CardId, Color, GameState, PieceType } from './types'
 
 export interface CardPrompt {
@@ -706,5 +707,31 @@ export const CARD_SPECS: Record<CardId, CardSpec> = {
       return null
     },
   },
+  bungee_zombie: {
+    check: (s, c) => {
+      const enemies = s.board.map((_, i) => i).filter((sq) => {
+        const p = s.board[sq];
+        return p && p.color !== c && p.type !== "k";
+      });
+      return enemies.length ? null : "У соперника нет фигур для тарзанки";
+    },
+    prompt: () => ({
+      targets: [],
+      hint: "Тарзанка выберет случайную вражескую фигуру (кроме Короля). Если не уйдёт за 1 ход — её утащат!",
+      canConfirm: true,
+    }),
+    apply: (s, c) => {
+      const enemies = s.board.map((_, i) => i).filter((sq) => {
+        const p = s.board[sq];
+        return p && p.color !== c && p.type !== "k";
+      });
+      if (!enemies.length) return "Нет целей";
+      const pickSq = enemies[Math.floor(Math.random() * enemies.length)];
+      const target = s.board[pickSq]!;
+      s.bungeeMarks.push({ id: s.nextId++, sq: pickSq, owner: c, targetPieceId: target.id });
+      playBungeeScream();
+      addLog(s, `🎯 Мишень Тарзанки на ${PIECE_NAME[target.type].toLowerCase()} (${sqName(pickSq)})!`, "effect");
+      return null;
+    },
+  },
 }
-

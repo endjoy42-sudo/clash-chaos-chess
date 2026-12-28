@@ -16,6 +16,7 @@ export interface GameSettings {
   autoQueen: boolean
   premoves: boolean
   sandevistan: boolean
+  trailStyle: 'sandevistan' | 'crimson' | 'emperor' | 'pucci' | 'gravity' | 'emperor' | 'pucci'
   timeControl: TimeControlId
   modeCategory: 'chaos' | 'bullet' | 'blitz' | 'rapid'
   soundTheme: SoundThemeId
@@ -68,6 +69,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoQueen: false,
   premoves: true,
   sandevistan: true,
+  trailStyle: 'crimson',
   timeControl: 'none',
   modeCategory: 'chaos',
   soundTheme: 'arena',

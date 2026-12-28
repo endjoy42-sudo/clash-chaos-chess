@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.git/
+public/
+*.lock
+pnpm-lock.yaml
+*.log
+*.tar.gz
+*.txt

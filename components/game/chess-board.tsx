@@ -1,4 +1,5 @@
 'use client'
+import { EmperorHalo } from './emperor-halo'
 
 import { Bomb as BombIcon } from 'lucide-react'
 import { type BoardArrow, BoardArrowsOverlay } from './board-arrows'
@@ -92,6 +93,7 @@ autoQueen = false,
   const dests = useMemo(() => new Set((activeSel !== null ? movesFrom.get(activeSel) : [])?.map((m) => m.to)), [activeSel, movesFrom])
   const bombs = useMemo(() => new Map(state.bombs.map((b) => [b.sq, b])), [state.bombs])
   const puddles = useMemo(() => new Map(state.puddles.map((p) => [p.sq, p])), [state.puddles])
+  const bungeeSet = useMemo(() => new Set((state.bungeeMarks ?? []).map((m) => m.sq)), [state.bungeeMarks])
   const buffedId = state.ts.buff?.pieceId ?? state.ts.currentBonus?.restrictPieceId ?? null
 
   function tryMove(from: number, to: number) {
@@ -141,7 +143,16 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const [isCollapsing, setIsCollapsing] = useState(false)
   const collapsePosRef = useRef<{ x: number; y: number } | null>(null)
   const lastDragPieceRef = useRef<Piece | null>(null)
-  const sandevistanEnabled = loadSettings().sandevistan !== false
+  const curSettings = loadSettings()
+  const sandevistanEnabled = curSettings.sandevistan !== false
+  const trailStyle = curSettings.trailStyle ?? 'crimson'
+  const isCrimson = trailStyle === 'crimson'
+  const isPucci = trailStyle === 'pucci'
+  const isEmperor = sandevistanEnabled && trailStyle === 'emperor'
+  const isGravity = sandevistanEnabled && trailStyle === 'gravity'
+  const cellPieceRefs = useRef<(HTMLDivElement | null)[]>([])
+  const vortexRef = useRef<HTMLDivElement>(null)
+  const shockwaveRef = useRef<HTMLDivElement>(null)
 
   const currentDragPiece = drag?.moved ? state.board[drag.sq] : null
   if (currentDragPiece) {
@@ -188,15 +199,46 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       lastPosRef.current = targetPos
 
       const trail = trailRef.current
+      if (isCrimson) {
+        const stepDist = Math.max(24, sqSize * 0.45)
+        if (!isCollapsing) {
+          const head = trail[0]
+          if (Math.hypot(targetPos.x - head.x, targetPos.y - head.y) >= stepDist) {
+            for (let i = trail.length - 1; i > 0; i--) trail[i] = { ...trail[i - 1] }
+            trail[0] = { x: targetPos.x, y: targetPos.y }
+          }
+          for (let i = 0; i < trail.length; i++) {
+            const el = trailRefs.current[i]
+            if (el) {
+              el.style.opacity = String(Math.max(0, 0.72 - i * 0.08))
+              el.style.transform = `translate3d(${trail[i].x}px, ${trail[i].y}px, 0) translate(-50%, -50%) scale(${1 - i * 0.015})`
+            }
+          }
+        } else {
+          let anyVisible = false
+          for (let i = 0; i < trail.length; i++) {
+            const el = trailRefs.current[i]
+            if (!el) continue
+            const nextOp = Math.max(0, parseFloat(el.style.opacity || '0.6') - dt * 0.0045)
+            el.style.opacity = String(nextOp)
+            const glitchX = (i % 2 === 0 ? 1 : -1) * (1 - nextOp) * 7
+            el.style.transform = `translate3d(${trail[i].x + glitchX}px, ${trail[i].y}px, 0) translate(-50%, -50%)`
+            if (nextOp > 0.02) anyVisible = true
+          }
+          if (!anyVisible) { setIsCollapsing(false); trailRef.current = []; return }
+        }
+        animId = requestAnimationFrame(updateTrail)
+        return
+      }
+
       let prev = targetPos
       let maxDist = 0
+      const speedDiv = isPucci ? (isCollapsing ? 14 : 26) : (isCollapsing ? 22 : 55)
 
       for (let i = 0; i < trail.length; i++) {
         const target = prev
         const current = trail[i]
-        const alpha = isCollapsing
-          ? 1 - Math.exp(-dt / 22)
-          : (i === 0 ? 1 - Math.exp(-dt / 48) : 1 - Math.exp(-dt / 62))
+        const alpha = 1 - Math.exp(-dt / speedDiv)
         current.x += (target.x - current.x) * alpha
         current.y += (target.y - current.y) * alpha
         maxDist = Math.max(maxDist, Math.hypot(target.x - current.x, target.y - current.y))
@@ -230,6 +272,64 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
     return () => cancelAnimationFrame(animId)
   }, [isDragging, isCollapsing, sandevistanEnabled, drag])
 
+  useEffect(() => {
+    if (!isGravity) return
+    if (!isDragging) {
+      for (let i = 0; i < 64; i++) {
+        const el = cellPieceRefs.current[i]
+        if (el) el.style.transform = ''
+      }
+      return
+    }
+    let rafId: number
+    const tick = () => {
+      const d = dragRef.current
+      const bRect = boardRef.current?.getBoundingClientRect()
+      if (d && d.moved && bRect) {
+        const cellW = bRect.width / 8
+        const maxR = cellW * 1.85
+        if (vortexRef.current) {
+          vortexRef.current.style.transform = `translate3d(${d.x}px, ${d.y}px, 0) translate(-50%, -50%)`
+        }
+        for (let sq = 0; sq < 64; sq++) {
+          const el = cellPieceRefs.current[sq]
+          if (!el) continue
+          if (sq === d.sq) { el.style.transform = ''; continue }
+          const f = fileOf(sq)
+          const r = rankOf(sq)
+          const col = flipped ? 7 - f : f
+          const row = flipped ? r : 7 - r
+          const cx = bRect.left + (col + 0.5) * cellW
+          const cy = bRect.top + (row + 0.5) * cellW
+          const dx = cx - d.x
+          const dy = cy - d.y
+          const dist = Math.hypot(dx, dy)
+          if (dist < maxR && dist > 1) {
+            const force = Math.pow(1 - dist / maxR, 1.4)
+            const push = force * (cellW * 0.22)
+            const nx = dx / dist
+            const ny = dy / dist
+            const jitterX = (Math.random() - 0.5) * 4 * force
+            const jitterY = (Math.random() - 0.5) * 4 * force
+            const rot = nx * 12 * force
+            el.style.transform = `translate3d(${nx * push + jitterX}px, ${ny * push + jitterY}px, 0) rotate(${rot}deg)`
+          } else {
+            el.style.transform = ''
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(rafId)
+      for (let i = 0; i < 64; i++) {
+        const el = cellPieceRefs.current[i]
+        if (el) el.style.transform = ''
+      }
+    }
+  }, [isGravity, isDragging, flipped])
+
   const dragging = drag !== null
   useEffect(() => {
     if (!dragging) return
@@ -245,9 +345,23 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
       if (dragPieceRef.current) {
         dragPieceRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`
       }
+      const haloEl = document.getElementById('king-emperor-halo')
+      if (haloEl) {
+        haloEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
+      }
     }
     const onUp = (e: PointerEvent) => {
       const d = dragRef.current
+      if (d?.moved && isGravity && shockwaveRef.current) {
+        const sw = shockwaveRef.current
+        sw.style.left = `${e.clientX}px`
+        sw.style.top = `${e.clientY}px`
+        sw.classList.remove('animate-ping')
+        void sw.offsetWidth
+        sw.style.opacity = '1'
+        sw.classList.add('animate-ping')
+        setTimeout(() => { if (sw) sw.style.opacity = '0' }, 380)
+      }
       setDrag(null)
       if (!d?.moved) return
       const target = squareFromPoint(e.clientX, e.clientY)
@@ -404,6 +518,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
           const capture = isDest && !!piece
           const bomb = bombs.get(sq)
           const puddle = puddles.get(sq)
+          const isBungeeTarget = bungeeSet.has(sq)
           const col = idx % 8
           const row = Math.floor(idx / 8)
           const label = `${sqName(sq)}${piece ? `: ${PIECE_NAME[piece.type]} (${COLOR_NAME[piece.color]})` : ''}`
@@ -444,6 +559,11 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                 />
               )}
               {isTarget && <span aria-hidden className="animate-target absolute inset-0 bg-primary/15" />}
+              {isBungeeTarget && (
+                <span aria-label="Цель Тарзанки" className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between border-[3px] border-rose-500 bg-rose-500/20 p-0.5 animate-pulse">
+                  <span className="rounded bg-rose-600 px-1 font-display text-[8px] leading-tight text-white shadow sm:text-[10px]">🎯 ТАРЗАНКА</span>
+                </span>
+              )}
 
               {col === 0 && (
                 <span
@@ -463,14 +583,20 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               )}
 
               {piece && (
-                <PieceView
-                  piece={piece}
-                  halfMove={h}
-                  buffed={piece.id === buffedId}
-                  onPuddle={!!puddle}
-                  ghost={drag?.moved === true && drag.sq === sq}
-                  glide={isMovedTo ? { dx: glideDx, dy: glideDy, key: `${state.halfMove}-${sq}` } : undefined}
-                />
+                <div
+                  ref={(el) => { cellPieceRefs.current[sq] = el }}
+                  className="pointer-events-none absolute inset-0"
+                  style={{ willChange: 'transform' }}
+                >
+                  <PieceView
+                    piece={piece}
+                    halfMove={h}
+                    buffed={piece.id === buffedId}
+                    onPuddle={!!puddle}
+                    ghost={drag?.moved === true && drag.sq === sq}
+                    glide={isMovedTo ? { dx: glideDx, dy: glideDy, key: `${state.halfMove}-${sq}` } : undefined}
+                  />
+                </div>
               )}
 
               {bomb && (
@@ -524,22 +650,33 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
         {overlay}
       </div>
 
-      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && Array.from({ length: 9 }).map((_, idx) => {
+      {activeDragPiece && (isDragging || isCollapsing) && sandevistanEnabled && !isEmperor && !isGravity && Array.from({ length: 9 }).map((_, idx) => {
         const total = 9
-        const opacity = 0.85 - (idx / (total - 1 || 1)) * (0.85 - 0.15)
+        const baseOp = isCrimson ? 0.68 : isPucci ? 0.62 : 0.65
+        const opacity = baseOp - (idx / (total - 1 || 1)) * (baseOp - 0.1)
+        const bgGrad = isCrimson
+          ? 'linear-gradient(160deg, #991b1b 0%, #450a0a 55%, #180204 100%)'
+          : isPucci
+            ? 'linear-gradient(135deg, #e2e8f0 0%, #fde047 50%, #7dd3fc 100%)'
+            : 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)'
+        const glowFilter = isCrimson
+          ? 'drop-shadow(0 0 1.5px rgba(244, 63, 94, 0.75))'
+          : isPucci
+            ? 'drop-shadow(0 0 3px rgba(253, 224, 71, 0.45))'
+            : 'drop-shadow(0 0 4px rgba(0, 255, 136, 0.45))'
         return (
           <div
             key={idx}
             ref={(el) => { trailRefs.current[idx] = el }}
-            className="pointer-events-none fixed z-40 transition-none mix-blend-screen"
+            className={cn("pointer-events-none fixed z-40 transition-none", !isCrimson && "mix-blend-screen")}
             style={{
               left: 0,
               top: 0,
               willChange: 'transform',
-              width: sqSize * 1.15,
-              height: sqSize * 1.15,
+              width: sqSize * 1.12,
+              height: sqSize * 1.12,
               opacity: Math.max(0.05, opacity),
-              background: 'linear-gradient(135deg, #00e5ff, #00f5d4, #00ff88, #7bff00, #d9ff00)',
+              background: bgGrad,
               maskImage: `url(${pieceSrc(activeDragPiece)})`,
               WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
               maskSize: 'contain',
@@ -548,29 +685,77 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               WebkitMaskRepeat: 'no-repeat',
               maskPosition: 'center',
               WebkitMaskPosition: 'center',
-              filter: `drop-shadow(0 0 10px #00ff88)`,
+              filter: glowFilter,
             }}
           />
         )
       })}
 
-      {activeDragPiece && drag && (
-        <img
-          src={pieceSrc(activeDragPiece) || '/placeholder.svg'}
-          alt=""
-          aria-hidden
-          draggable={false}
-          ref={dragPieceRef}
-          className="pointer-events-none fixed z-50"
+      {isGravity && isDragging && activeDragPiece && (
+        <div
+          ref={vortexRef}
+          className="pointer-events-none fixed z-40 flex items-center justify-center"
           style={{
             left: 0,
             top: 0,
-            transform: `translate3d(${drag.x}px, ${drag.y}px, 0) translate(-50%, -50%)`,
-            width: sqSize * 1.08,
-            height: sqSize * 1.08,
-            filter: 'drop-shadow(0 8px 4px rgb(0 0 0 / 0.35))',
+            width: sqSize * 2.4,
+            height: sqSize * 2.4,
+            transform: `translate3d(${drag?.x ?? 0}px, ${drag?.y ?? 0}px, 0) translate(-50%, -50%)`,
+            willChange: 'transform',
           }}
-        />
+        >
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: 'radial-gradient(circle, rgba(99,102,241,0.42) 0%, rgba(168,85,247,0.22) 45%, transparent 72%)',
+            }}
+          />
+          <div className="absolute inset-[14%] animate-spin rounded-full border-2 border-dashed border-indigo-300/60" style={{ animationDuration: '1.6s' }} />
+          <div className="absolute inset-[30%] animate-spin rounded-full border-2 border-dotted border-sky-200/80" style={{ animationDuration: '0.8s', animationDirection: 'reverse' }} />
+        </div>
+      )}
+
+      <div
+        ref={shockwaveRef}
+        className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-indigo-300/80 bg-indigo-400/20 opacity-0"
+        style={{ width: sqSize * 1.6, height: sqSize * 1.6, animationDuration: '0.38s' }}
+      />
+
+      {activeDragPiece && drag && (
+        <>
+          {isEmperor && activeDragPiece.type === 'k' && (
+            <div
+              id="king-emperor-halo"
+              className="pointer-events-none fixed z-50"
+              style={{
+                left: 0,
+                top: 0,
+                transform: `translate3d(${drag.x}px, ${drag.y}px, 0)`,
+                willChange: 'transform',
+              }}
+            >
+              <EmperorHalo active={Boolean(drag.moved)} size={sqSize * 1.08} />
+            </div>
+          )}
+          <img
+            src={pieceSrc(activeDragPiece) || '/placeholder.svg'}
+            alt=""
+            aria-hidden
+            draggable={false}
+            ref={dragPieceRef}
+            className="pointer-events-none fixed z-50"
+            style={{
+              left: 0,
+              top: 0,
+              transform: `translate3d(${drag.x}px, ${drag.y}px, 0) translate(-50%, -50%)`,
+              width: sqSize * 1.08,
+              height: sqSize * 1.08,
+              filter: isEmperor && activeDragPiece.type === 'k' && drag.moved
+                ? 'drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)) drop-shadow(0 8px 4px rgb(0 0 0 / 0.35))'
+                : 'drop-shadow(0 8px 4px rgb(0 0 0 / 0.35))',
+            }}
+          />
+        </>
       )}
     </div>
   )

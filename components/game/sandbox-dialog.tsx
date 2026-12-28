@@ -16,6 +16,7 @@ const GROUPS: { id: CardDef['group']; title: string }[] = [
   { id: 'pawn', title: 'Пешки' },
   { id: 'major', title: 'Фигуры и спецкарты' },
   { id: 'king', title: 'Карты короля и чемпионов' },
+  
 ]
 
 const PIECE_TYPES: { type: PieceType; label: string }[] = [
@@ -40,6 +41,7 @@ export function SandboxDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState<'cards' | 'board'>('cards')
+  const ultraUnlocked = typeof window !== 'undefined' && Boolean((window as unknown as { __cccUltra?: boolean }).__cccUltra)
   const [color, setColor] = useState<Color>(state.turn)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
 
@@ -147,7 +149,7 @@ export function SandboxDialog({
             </div>
 
             <div className="overflow-y-auto px-5 py-5">
-              {GROUPS.map((g) => (
+              {[...GROUPS, ...(ultraUnlocked ? [{ id: 'ultra' as const, title: '⚡ Ультра-карты' }] : [])].map((g) => (
                 <section key={g.id} className="mb-6 last:mb-0">
                   <h3 className="mb-3 font-display text-base text-primary">{g.title}</h3>
                   <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">

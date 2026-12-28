@@ -50,6 +50,7 @@ export const CARD_SLUG: Record<CardId, string> = {
   goblin_giant: 'elixir-golem',
   three_musketeers: 'musketeer',
   phoenix: 'inferno-dragon',
+  bungee_zombie: 'goblin-barrel',
 }
 
 export const CARD_EMBLEMS: Record<CardId, LucideIcon> = {
@@ -63,6 +64,7 @@ export const CARD_EMBLEMS: Record<CardId, LucideIcon> = {
   goblin_giant: Sword,
   three_musketeers: Users,
   phoenix: Flame,
+  bungee_zombie: Crosshair,
   valkyrie: Sword,
   the_log: Hammer,
   goblin_curse: Sparkles,
@@ -108,7 +110,8 @@ export function GameCard({ cardId, life, selected, disabled, onClick, size = 'md
   const card = CARD_MAP[cardId]
   const Emblem = CARD_EMBLEMS[cardId]
   const tipId = useId()
-  const rc = rarityVar(card.rarity)
+  const isUltra = card.rarity === 'ultra'
+  const rc = isUltra ? '#ec4899' : rarityVar(card.rarity)
   const slug = CARD_SLUG[cardId]
   const sources = [`/cards/${cardId}.webp`, `${CR_CDN}/${slug}.png`]
   const [imgIdx, setImgIdx] = useState(0)
@@ -128,9 +131,10 @@ export function GameCard({ cardId, life, selected, disabled, onClick, size = 'md
           'shadow-[0_6px_0_rgb(0_0_0/0.55)] focus-visible:ring-4 focus-visible:ring-ring',
           !disabled && 'hover:-translate-y-1.5 active:translate-y-0.5 active:shadow-[0_2px_0_rgb(0_0_0/0.55)]',
           selected && '-translate-y-2 ring-4 ring-amber-300',
+          isUltra && 'role-tag-chroma',
           disabled && 'cursor-not-allowed saturate-[0.35] opacity-70',
         )}
-        style={{
+        style={isUltra ? undefined : {
           background: `linear-gradient(165deg, color-mix(in srgb, ${rc} 70%, white) 0%, ${rc} 42%, color-mix(in srgb, ${rc} 65%, black) 100%)`,
         }}
       >
@@ -167,13 +171,13 @@ export function GameCard({ cardId, life, selected, disabled, onClick, size = 'md
             )}
           </span>
           <span
-            className="relative z-20 flex flex-col items-center gap-0.5 border-t-2 px-1.5 pb-1.5 pt-1 text-center"
-            style={{ borderColor: rc, background: `color-mix(in srgb, ${rc} 38%, #091326)` }}
+            className={cn('relative z-20 flex flex-col items-center gap-0.5 border-t-2 px-1.5 pb-1.5 pt-1 text-center', isUltra && 'role-tag-chroma border-white/40')}
+            style={isUltra ? undefined : { borderColor: rc, background: `color-mix(in srgb, ${rc} 38%, #091326)` }}
           >
             <span className={cn('font-display leading-tight text-white text-outline text-balance', size === 'md' ? 'text-[12px]' : 'text-[10px]')}>
               {card.name}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: `color-mix(in srgb, ${rc} 75%, white)` }}>
+            <span className="text-[9px] font-bold uppercase tracking-wider" style={isUltra ? { color: '#ffffff' } : { color: `color-mix(in srgb, ${rc} 75%, white)` }}>
               {RARITY_LABEL[card.rarity]}
             </span>
           </span>

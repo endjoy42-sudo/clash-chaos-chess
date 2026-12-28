@@ -47,6 +47,8 @@ export function createInitialState(seed = Math.floor(Math.random() * 1e9)): Game
     hands: { w: [], b: [] },
     drawIn: { w: 0, b: 0 },
     bombs: [],
+    bungeeMarks: [],
+    captured: { w: [], b: [] },
     puddles: [],
     collector: { w: false, b: false },
     ts: freshTurn(),
@@ -77,6 +79,8 @@ export function cloneState(s: GameState): GameState {
     hands: { w: [...s.hands.w], b: [...s.hands.b] },
     drawIn: { ...s.drawIn },
     bombs: s.bombs.map((b) => ({ ...b })),
+    bungeeMarks: s.bungeeMarks.map((m) => ({ ...m })),
+    captured: { w: [...s.captured.w], b: [...s.captured.b] },
     puddles: [...s.puddles],
     collector: { ...s.collector },
     ts: {
@@ -108,7 +112,7 @@ export function drawCard(s: GameState, color: Color): boolean {
   if (s.hands[color].length >= HAND_LIMIT) return false
   const base = ((s as GameState & { seed?: number }).seed ?? 1337) ^ (s.halfMove * 2654435761) ^ (color === "w" ? 101 : 202)
   const hash = Math.abs(Math.imul(base ^ (base >>> 16), 2246822519))
-  const card = CARDS[hash % CARDS.length]
+  const pool = CARDS.filter((c) => c.rarity !== 'ultra'); const card = pool[hash % pool.length]
   s.hands[color].push({ uid: newId(s), cardId: card.id, life: CARD_LIFE })
   addLog(s, `${COLOR_NAME[color]} получают карту «${card.name}»`, 'card', color)
   return true
@@ -484,9 +488,13 @@ export function endTurn(s: GameState, depth = 0): GameState {
   s.pending = null
   const kept = []
   for (const c of s.hands[color]) {
-    const life = c.life - 1
-    if (life <= 0) addLog(s, `Карта «${CARD_MAP[c.cardId].name}» сгорела`, 'danger', color)
-    else kept.push({ ...c, life })
+    if (CARD_MAP[c.cardId]?.rarity === 'ultra') {
+      kept.push(c) // Ультра-карты не сгорают и не убывают в руке
+    } else {
+      const life = c.life - 1
+      if (life <= 0) addLog(s, `Карта «${CARD_MAP[c.cardId].name}» сгорела`, 'danger', color)
+      else kept.push({ ...c, life })
+    }
   }
   s.hands[color] = kept
   if (s.chaosOpened) s.drawIn[color] = Math.max(0, s.drawIn[color] - 1)
@@ -526,6 +534,21 @@ export function startTurn(s: GameState, depth = 0): GameState {
     }
   })
   s.puddles = s.puddles.filter((p) => p.until > h)
+
+  // Process bungee marks — if it's the owner's turn and a mark's piece still on sq, capture it
+  for (const mark of s.bungeeMarks) {
+    if (mark.owner !== color) continue
+    const piece = s.board[mark.sq]
+    if (piece && piece.id === mark.targetPieceId && piece.type !== 'k') {
+      // capture the piece
+      s.board[mark.sq] = null
+      s.captured[mark.owner] = s.captured[mark.owner] || []
+      s.captured[mark.owner].push(piece)
+      addLog(s, `🎯 ЙИИИ-ХААА! Тарзанка утащила фигуру с ${sqName(mark.sq)}!`, 'effect')
+      // remove the mark
+      s.bungeeMarks = s.bungeeMarks.filter((m) => m.id !== mark.id)
+    }
+  }
 
   const exploded: string[] = []
   for (const bomb of s.bombs) {

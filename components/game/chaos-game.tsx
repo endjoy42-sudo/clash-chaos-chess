@@ -147,6 +147,12 @@ setCoachTip(getLiveCoachAdvice(state))
 return () => clearTimeout(timer)
 }, [coachMode, gameEnded, state])
 function sendChat(text: string, isQuick = false) {
+if (!isQuick && text.trim().toLowerCase() === "/ultra") {
+  (window as unknown as { __cccUltra?: boolean }).__cccUltra = true;
+  sound.playChaosOpen();
+  setChatMessages((prev) => [...prev, { id: String(Date.now()) + Math.random(), from: "me", author: "Система", text: "⚡ Секретный раздел УЛЬТРА разблокирован в Песочнице!", isQuick: true }]);
+  return;
+}
 setChatMessages((prev) => [...prev, { id: String(Date.now()) + Math.random(), from: "me", author: profile.name, text, isQuick }])
 if (isQuick) { setPlayerEmote(text); sound.playCardSelect(); setTimeout(() => setPlayerEmote(null), 2200) }
 if (mode === "p2p") duelRef.current?.send(isQuick ? { type: "EMOTE", text } : { type: "CHAT", text, sender: profile.name })
