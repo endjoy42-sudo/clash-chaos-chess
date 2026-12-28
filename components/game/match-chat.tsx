@@ -43,7 +43,21 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
 
   const slots = Array.from({ length: 6 }, (_, i) => ({ text: phrases[i] ?? '', angle: ANGLES[i] }))
 
-  function pickByAngle(dx: number, dy: number) {
+  function updateSector(clientX: number, clientY: number) {
+    const orig = originRef.current, st = startRef.current
+    if (!orig || !st) return
+
+    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 40) {
+      hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
+    }
+    cancelRef.current = false; setCancelHover(false)
+
+    // Считаем направление строго от точки нажатия пальца (как в старой рабочей версии)
+    const dx = clientX - st.x
+    const dy = clientY - st.y
+    if (Math.hypot(dx, dy) < 26) {
+      hoveredRef.current = null; setHoveredIdx(null); return
+    }
     const deg = (Math.atan2(dy, dx) * 180) / Math.PI
     let best = 0, minDiff = 999
     slots.forEach((p, i) => {
@@ -51,30 +65,7 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
       if (diff > 180) diff = 360 - diff
       if (diff < minDiff) { minDiff = diff; best = i }
     })
-    return best
-  }
-
-  function updateSector(clientX: number, clientY: number) {
-    const orig = originRef.current, st = startRef.current
-    if (!orig || !st) return
-    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 38) {
-      hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
-    }
-    cancelRef.current = false; setCancelHover(false)
-
-    const wdx = clientX - orig.x, wdy = clientY - orig.y
-    const wDist = Math.hypot(wdx, wdy)
-    if (wDist >= 26 && wDist <= 142) {
-      const idx = pickByAngle(wdx, wdy)
-      hoveredRef.current = idx; setHoveredIdx(idx); return
-    }
-
-    const sdx = clientX - st.x, sdy = clientY - st.y
-    if (Math.hypot(sdx, sdy) < 28) {
-      hoveredRef.current = null; setHoveredIdx(null); return
-    }
-    const idx = pickByAngle(sdx, sdy)
-    hoveredRef.current = idx; setHoveredIdx(idx)
+    hoveredRef.current = best; setHoveredIdx(best)
   }
 
   function handleDown(e: React.PointerEvent<HTMLButtonElement>) {
@@ -111,7 +102,7 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
               })}
               <circle cx="144" cy="144" r="32" fill="#0f172a" stroke="#f59e0b" strokeWidth="2" />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center font-display text-[10px] text-amber-300">{cancelHover ? 'Отмена' : 'Отпусти'}</span>
+            <span className="absolute inset-0 flex items-center justify-center font-display text-[10px] text-amber-300">{cancelHover ? 'Отмена' : hoveredIdx === null ? 'Отмена' : 'Отпусти'}</span>
             {slots.map((p, i) => {
               const rad = (p.angle * Math.PI) / 180
               return <span key={i} style={{ left: 144 + Math.cos(rad) * 90, top: 144 + Math.sin(rad) * 90, transform: 'translate(-50%, -50%)' }} className={cn('absolute w-24 text-center font-display text-xs leading-tight transition-transform', hoveredIdx === i && p.text ? 'scale-110 text-amber-300 drop-shadow' : 'text-slate-200')}>{p.text || '—'}</span>
