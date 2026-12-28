@@ -361,11 +361,7 @@ const finalWinner = state.result ? state.result.winner : timeoutWinner ?? manual
 const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "Пат!") : timeoutWinner ? "Время вышло!" : manualResult?.reason ?? ""
   const totalPlies = framesRef.current.length;
   const viewFrame = reviewPly !== null && framesRef.current[reviewPly] ? framesRef.current[reviewPly] : null;
-  const displayState = useMemo(() => {
-    if (!viewFrame) return state;
-    return { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove };
-  }, [state, viewFrame]);
-
+  const displayState = viewFrame ? { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove } : state;
   return (
     <main data-ui={settings.uiTheme ?? 'royale'} className={cn('flex min-h-dvh flex-col', (settings.uiTheme ?? 'royale') === 'royale' && settings.arenaBg === 'default' && 'cr-arena-bg')} style={{ ...themeVars, background: arenaStyle || undefined }}>
 <header className="sticky top-0 z-30 border-b-2 border-border bg-popover/95 pt-[calc(var(--tg-top,0px)+3.2rem)] shadow-[0_4px_0_rgb(0_0_0/0.35)] backdrop-blur lg:pt-0">
@@ -434,7 +430,7 @@ myColor={myColor}
 autoQueen={settings.autoQueen}
 premove={premove}
 onPremoveChange={setPremove} moves={moves} cardTargets={prompt && !locked ? prompt.targets : null} cardSelection={state.pending?.selection.length ? state.pending.selection : coachHintSquares} checkSq={checkSq} flipped={flipped}
-onMove={(from, to, promo) => { if (reviewPly !== null) { setReviewPly(null); return; } handleBoardMove(from, to, promo); }}
+onMove={(m) => { if (reviewPly !== null) { setReviewPly(null); return; } handleBoardMove(m); }}
 onCardTarget={(sq) => {
 sound.playCardSelect()
 if (mode === "p2p" && state.pending) {
@@ -536,7 +532,7 @@ else { sound.playWin(); setManualResult({ winner: null, reason: 'Ничья по
 </span>
 <span className="flex items-center gap-2">
 {mode !== 'p2p' && <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => initMatch()}><RotateCcw className="size-3.5" />Заново</Button>}
-<Button size="sm" variant={mobileChatOpen ? "default" : "outline"} className="relative h-8 text-xs xl:hidden" onClick={() => { setMobileChatOpen((o) => !o); setUnreadChat(0) }}><MessageSquare className="size-3.5" />Чат{unreadChat > 0 && !mobileChatOpen && <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{unreadChat}</span>}</Button><QuickPhraseWheel onSelect={(phrase) => sendChat(phrase, true)} />
+<Button size="sm" variant={mobileChatOpen ? "default" : "outline"} className="relative h-8 text-xs xl:hidden" onClick={() => { setMobileChatOpen((o) => !o); setUnreadChat(0) }}><MessageSquare className="size-3.5" />Чат{unreadChat > 0 && !mobileChatOpen && <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{unreadChat}</span>}</Button><QuickPhraseWheel phrases={settings.quickPhrases} onSelect={(phrase) => sendChat(phrase, true)} />
 </span>
 </footer>
 {!focusMode && mobileChatOpen && <MatchChatPanel messages={chatMessages} onSend={sendChat} className="mt-1 h-48 xl:hidden" />}

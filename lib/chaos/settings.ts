@@ -20,6 +20,7 @@ export interface GameSettings {
   timeControl: TimeControlId
   modeCategory: 'chaos' | 'bullet' | 'blitz' | 'rapid'
   soundTheme: SoundThemeId
+  quickPhrases?: string[]
 }
 
 export const BOARD_THEMES: Record<BoardThemeId, { name: string; light: string; dark: string }> = {
