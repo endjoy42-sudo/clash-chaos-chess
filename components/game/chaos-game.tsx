@@ -60,6 +60,13 @@ const [rematchSent, setRematchSent] = useState(false)
 const [rematchDeclined, setRematchDeclined] = useState(false)
 const [flipped, setFlipped] = useState(false)
   const [reviewPly, setReviewPly] = useState<number | null>(null)
+  const totalPlies = framesRef.current.length;
+  const viewFrame = reviewPly !== null && framesRef.current[reviewPly] ? framesRef.current[reviewPly] : null;
+  const displayState = useMemo(() => {
+    if (!viewFrame) return state;
+    return { ...state, board: viewFrame.board, lastMove: viewFrame.lastMove };
+  }, [state, viewFrame]);
+
 const [sandboxOpen, setSandboxOpen] = useState(false)
 const [coachMode, setCoachMode] = useState(false)
 const [coachHintSquares, setCoachHintSquares] = useState<number[]>([])
@@ -418,16 +425,16 @@ return (
 </div>
 )}
 {mode === "bot" && !coachMode && botBubble && <p className="flex items-center gap-2 rounded-xl border-2 border-primary/50 bg-popover px-0 sm:px-3 py-1.5 text-xs"><span className="text-base">{selectedBot.avatar}</span>«{botBubble}»</p>}
-<MoveStrip log={state.log} />
+<MoveStrip log={state.log} activePly={reviewPly} onSelectPly={(idx) => setReviewPly(idx >= totalPlies - 1 ? null : idx)} />
 <PlayerStrip color={top} state={state} customTitle={top !== myColor ? oppTitle : undefined} thinking={locked && !gameEnded} clockSec={settings.timeControl !== "none" ? clocks[top] : undefined} avatarImg={top !== myColor ? remoteOpp?.customAvatar : undefined} avatarEmoji={top !== myColor ? remoteOpp?.avatar : undefined} roleTag={top !== myColor ? remoteOpp?.roleTag : undefined} />
 <ChessBoard
-state={state}
+state={displayState}
 canPremove={settings.premoves && (mode === 'bot' || mode === 'online' || mode === 'p2p') && state.turn !== myColor && !gameEnded}
 myColor={myColor}
 autoQueen={settings.autoQueen}
 premove={premove}
 onPremoveChange={setPremove} moves={moves} cardTargets={prompt && !locked ? prompt.targets : null} cardSelection={state.pending?.selection.length ? state.pending.selection : coachHintSquares} checkSq={checkSq} flipped={flipped}
-onMove={handleBoardMove}
+onMove={(from, to, promo) => { if (reviewPly !== null) { setReviewPly(null); return; } handleBoardMove(from, to, promo); }}
 onCardTarget={(sq) => {
 sound.playCardSelect()
 if (mode === "p2p" && state.pending) {
@@ -509,6 +516,13 @@ overlay={
 {!focusMode && <HandPanel state={state} canPlay={canPlayCards(state) && !locked} dispatch={dispatch} myColor={myColor} hideOpponentHand={mode === "p2p"} compact />}
 </div>
 <footer className="relative flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-0 sm:px-3 py-2">
+<span className="flex items-center gap-1">
+  <Button size="sm" variant="outline" disabled={totalPlies === 0 || reviewPly === 0} className="h-9 px-3 font-display text-sm" onClick={() => setReviewPly((p) => p === null ? Math.max(0, totalPlies - 2) : Math.max(0, p - 1))}>←</Button>
+  <Button size="sm" variant="outline" disabled={reviewPly === null} className="h-9 px-3 font-display text-sm" onClick={() => setReviewPly((p) => p === null || p + 1 >= totalPlies - 1 ? null : p + 1)}>→</Button>
+  {reviewPly !== null && (
+    <Button size="sm" className="h-9 bg-amber-400 px-2.5 font-display text-xs text-slate-950 hover:bg-amber-300" onClick={() => setReviewPly(null)}>В игру</Button>
+  )}
+</span>
 <span className="flex flex-wrap items-center gap-1.5">
 {!gameEnded && (
 <>
@@ -542,16 +556,17 @@ else { sound.playWin(); setManualResult({ winner: null, reason: 'Ничья по
 </main>
 )
 }
-function MoveStrip({ log }: { log: GameState['log'] }) {
+function MoveStrip({ log, activePly, onSelectPly }: { log: GameState['log']; activePly: number | null; onSelectPly: (idx: number) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const items = useMemo(() => log.filter((e) => e.tone === 'move'), [log])
-  useEffect(() => { if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth }, [items.length])
+  useEffect(() => { if (ref.current && activePly === null) ref.current.scrollLeft = ref.current.scrollWidth }, [items.length, activePly])
+  const currentIdx = activePly !== null ? activePly : items.length - 1
   return (
-    <div ref={ref} className="flex items-center gap-2 overflow-x-auto whitespace-nowrap rounded-lg border border-border/70 bg-popover/85 px-2.5 py-1.5 font-mono text-xs">
+    <div ref={ref} className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap rounded-lg border border-border/70 bg-popover/85 px-2 py-1 font-mono text-xs">
       {items.length === 0 ? <span className="text-[11px] text-muted-foreground">Сделайте первый ход...</span> : items.map((e, idx) => (
-        <span key={e.id} className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5', idx === items.length - 1 ? 'bg-primary/20 font-bold text-primary' : 'text-foreground')}>
+        <button type="button" onClick={() => onSelectPly(idx)} key={e.id} className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition active:scale-95', idx === currentIdx ? 'bg-primary/25 font-bold text-primary ring-1 ring-primary/50' : 'text-foreground hover:bg-muted/60')}>
           <span className="text-[10px] text-muted-foreground">{idx + 1}.</span>{e.text}
-        </span>
+        </button>
       ))}
     </div>
   )
