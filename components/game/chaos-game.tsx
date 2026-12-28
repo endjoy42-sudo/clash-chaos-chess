@@ -61,6 +61,7 @@ const [rematchDeclined, setRematchDeclined] = useState(false)
 const [flipped, setFlipped] = useState(false)
   const [reviewPly, setReviewPly] = useState<number | null>(null)
 const [sandboxOpen, setSandboxOpen] = useState(false)
+const [sandboxMode, setSandboxMode] = useState(false)
 const [coachMode, setCoachMode] = useState(false)
 const [coachHintSquares, setCoachHintSquares] = useState<number[]>([])
 const [premove, setPremove] = useState<Premove | null>(null)
@@ -301,7 +302,7 @@ return () => clearTimeout(timer)
 }, [isAiTurn, state, mode, selectedBot])
 useEffect(() => { if (state.chaosBannerKey === null) return; const t = setTimeout(() => dispatch({ type: 'DISMISS_BANNER' }), 2200); return () => clearTimeout(t) }, [state.chaosBannerKey])
 const toggleMute = () => { const next = !muted; sound.muted = next; setMuted(next) }
-function backToMenu() { duelRef.current?.close(); duelRef.current = null; setHostingCode(null); setRemoteOpp(null); setFriendAdded(false); setMode("lobby") }
+function backToMenu() { setSandboxMode(false); duelRef.current?.close(); duelRef.current = null; setHostingCode(null); setRemoteOpp(null); setFriendAdded(false); setMode("lobby") }
 const handleBoardMove = useCallback((move: GameMove) => {
 setCoachHintSquares([])
 const finalMove = settings.autoQueen && move.promotion ? { ...move, promotion: 'q' as const } : move
@@ -346,9 +347,9 @@ if (oppInfo) setRemoteOpp(oppInfo)
 d.join(code, () => { setCoachMode(false); setMyColor("b"); setFlipped(true); initMatch(); setMode("p2p"); d.send({ type: "HELLO", user: { playerId: profile.playerId, name: profile.name, avatar: profile.avatar, customAvatar: profile.customAvatar, trophies: profile.trophies } }); sound.playChaosOpen() }, onNetMsg, (err) => setJoinError(err), () => { setJoinError('Соперник отключился'); backToMenu() })
 }}
 onCancelRoom={() => { duelRef.current?.close(); setHostingCode(null) }}
-onStartLocal={(openSb) => { sound.playCardSelect(); setCoachMode(false); setMyColor("w"); setBotBubble(null); setRemoteOpp(null); setFlipped(false); initMatch(); setMode("local"); if (openSb) setSandboxOpen(true) }}
+onStartLocal={(openSb) => { sound.playCardSelect(); setCoachMode(false); setSandboxMode(Boolean(openSb)); setMyColor("w"); setBotBubble(null); setRemoteOpp(null); setFlipped(false); initMatch(); setMode("local"); if (openSb) setSandboxOpen(true) }}
 />
-<ReviewDialog open={Boolean(reviewMatch)} onClose={() => setReviewMatch(null)} log={reviewMatch?.log ?? []} frames={reviewMatch?.frames} title={reviewMatch?.title} onOpenInEditor={(b, t) => { setReviewMatch(null); duelRef.current?.close(); setHostingCode(null); setRemoteOpp(null); setCoachMode(false); setMyColor('w'); setFlipped(false); dispatch({ type: 'LOAD_BOARD', board: b, turn: t }); setMode('local'); setSandboxOpen(true) }} />
+<ReviewDialog open={Boolean(reviewMatch)} onClose={() => setReviewMatch(null)} log={reviewMatch?.log ?? []} frames={reviewMatch?.frames} title={reviewMatch?.title} onOpenInEditor={(b, t) => { setReviewMatch(null); duelRef.current?.close(); setHostingCode(null); setRemoteOpp(null); setCoachMode(false); setMyColor('w'); setFlipped(false); dispatch({ type: 'LOAD_BOARD', board: b, turn: t }); setSandboxMode(true); setMode('local'); setSandboxOpen(true) }} />
 <SettingsModal mode={settingsMode} open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onChange={updateSettings} />
 <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} playerId={profile.playerId} />
 </div>
@@ -383,7 +384,7 @@ const finalReason = state.result ? (state.result.kind === "mate" ? "Мат!" : "
 <Button variant="outline" size="sm" className={cn("border-2", focusMode && "border-primary bg-primary/20")} onClick={() => setFocusMode((f) => !f)}>{focusMode ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button>
 <Button variant="outline" size="sm" className="border-2" onClick={toggleMute}>{muted ? <VolumeX className="size-4 text-destructive" /> : <Volume2 className="size-4 text-primary" />}</Button>
 <Button variant="outline" size="sm" className="border-2" onClick={() => setFlipped((f) => !f)}><ArrowUpDown className="size-4" /></Button>
-{mode !== "p2p" && <Button size="sm" className="font-display" onClick={() => setSandboxOpen(true)}><FlaskConical className="size-4" /></Button>}
+{sandboxMode && <Button size="sm" className="font-display" onClick={() => setSandboxOpen(true)}><FlaskConical className="size-4" /></Button>}
 </nav>
 </section>
 </header>
