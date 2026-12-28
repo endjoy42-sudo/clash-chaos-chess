@@ -39,54 +39,66 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
   const originRef = useRef<{ x: number; y: number } | null>(null)
   const hoveredRef = useRef<number | null>(null)
   const cancelRef = useRef(false)
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
 
   const slots = Array.from({ length: 6 }, (_, i) => ({ text: phrases[i] ?? '', angle: ANGLES[i] }))
+  const slotsRef = useRef(slots)
+  slotsRef.current = slots
 
-  function updateSector(clientX: number, clientY: number) {
-    const orig = originRef.current
-    if (!orig) return
-    if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 38) {
-      hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
+  useEffect(() => {
+    if (!wheelPos) return
+    const track = (clientX: number, clientY: number) => {
+      const orig = originRef.current
+      if (!orig) return
+      if (Math.hypot(clientX - (orig.x + 112), clientY - (orig.y - 135)) <= 40) {
+        hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
+      }
+      cancelRef.current = false; setCancelHover(false)
+      const dx = clientX - orig.x, dy = clientY - orig.y
+      if (Math.hypot(dx, dy) < 28) { hoveredRef.current = null; setHoveredIdx(null); return }
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI
+      let best = 0, minDiff = 999
+      slotsRef.current.forEach((p, i) => {
+        let diff = Math.abs(deg - p.angle)
+        if (diff > 180) diff = 360 - diff
+        if (diff < minDiff) { minDiff = diff; best = i }
+      })
+      hoveredRef.current = best; setHoveredIdx(best)
     }
-    cancelRef.current = false; setCancelHover(false)
-    const dx = clientX - orig.x, dy = clientY - orig.y
-    if (Math.hypot(dx, dy) < 28) { hoveredRef.current = null; setHoveredIdx(null); return }
-    const deg = (Math.atan2(dy, dx) * 180) / Math.PI
-    let best = 0, minDiff = 999
-    slots.forEach((p, i) => {
-      let diff = Math.abs(deg - p.angle)
-      if (diff > 180) diff = 360 - diff
-      if (diff < minDiff) { minDiff = diff; best = i }
-    })
-    hoveredRef.current = best; setHoveredIdx(best)
-  }
+    const finish = () => {
+      if (!originRef.current) return
+      const chosen = hoveredRef.current, canceled = cancelRef.current
+      originRef.current = null; hoveredRef.current = null; cancelRef.current = false
+      setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
+      if (!canceled && chosen !== null && slotsRef.current[chosen]?.text) onSelectRef.current(slotsRef.current[chosen].text)
+    }
+    const onPM = (e: PointerEvent) => track(e.clientX, e.clientY)
+    const onTM = (e: TouchEvent) => { if (e.touches[0]) { e.preventDefault(); track(e.touches[0].clientX, e.touches[0].clientY) } }
+    window.addEventListener('pointermove', onPM)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('touchmove', onTM, { passive: false })
+    window.addEventListener('touchend', finish)
+    return () => {
+      window.removeEventListener('pointermove', onPM)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('touchmove', onTM)
+      window.removeEventListener('touchend', finish)
+    }
+  }, [wheelPos])
 
-  function handleDown(e: React.PointerEvent<HTMLButtonElement>) {
-    e.preventDefault()
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
-    const cx = Math.min(Math.max(e.clientX, 155), window.innerWidth - 155)
-    const cy = Math.min(Math.max(e.clientY, 175), window.innerHeight - 155)
+  function openAt(clientX: number, clientY: number) {
+    if (originRef.current) return
+    const cx = Math.min(Math.max(clientX, 155), window.innerWidth - 155)
+    const cy = Math.min(Math.max(clientY, 185), window.innerHeight - 155)
     originRef.current = { x: cx, y: cy }
     hoveredRef.current = null; cancelRef.current = false
     setHoveredIdx(null); setCancelHover(false); setWheelPos({ x: cx, y: cy })
   }
 
-  function handleUp() {
-    if (!originRef.current) return
-    const chosen = hoveredRef.current, canceled = cancelRef.current
-    originRef.current = null; hoveredRef.current = null; cancelRef.current = false
-    setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
-    if (!canceled && chosen !== null && slots[chosen].text) onSelect(slots[chosen].text)
-  }
-
-  function handleCancel() {
-    originRef.current = null; hoveredRef.current = null; cancelRef.current = false
-    setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
-  }
-
   return (
     <>
-      <button type="button" onContextMenu={(e) => e.preventDefault()} onPointerDown={handleDown} onPointerMove={(e) => originRef.current && updateSector(e.clientX, e.clientY)} onPointerUp={handleUp} onPointerCancel={handleCancel} className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/80 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md')}>
+      <button type="button" onContextMenu={(e) => e.preventDefault()} onTouchStart={(e) => { if (e.touches[0]) openAt(e.touches[0].clientX, e.touches[0].clientY) }} onPointerDown={(e) => { if (e.pointerType === 'mouse') openAt(e.clientX, e.clientY) }} className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 transition select-none touch-none', wheelPos ? 'scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg' : 'border-sky-400/80 bg-gradient-to-b from-sky-500 to-blue-700 text-white shadow-md')}>
         <svg viewBox="0 0 32 32" className="size-6"><path d="M5 7C5 5.3 6.3 4 8 4H24C25.7 4 27 5.3 27 7V19C27 20.7 25.7 22 24 22H13L7 27V22H8C6.3 22 5 20.7 5 19V7Z" fill="currentColor" /><circle cx="11.5" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="16" cy="13" r="1.8" fill="#1e3a8a" /><circle cx="20.5" cy="13" r="1.8" fill="#1e3a8a" /></svg>
       </button>
       {wheelPos && (
