@@ -116,7 +116,7 @@ return (
 {profile.roleTag && (
   <span
     className={cn(
-      'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-wider shrink-0',
+      'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider shrink-0',
       profile.roleTag.color === 'chroma'
         ? 'role-tag-chroma text-white shadow-[0_2px_4px_rgb(0_0_0/0.4)] border-white/30'
         : 'border-current'
@@ -162,7 +162,7 @@ return (
 <button type="button" onClick={onStartCoach} className="cr-tile border-amber-400/70 flex flex-col justify-between gap-2.5 rounded-2xl p-3.5 text-left">
   <div className="flex items-center justify-between">
     <CoachKingAvatar mood="happy" size="sm" />
-    <span className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 font-display text-[10px] text-amber-200">AI-ГИД</span>
+    <span className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 font-display text-[11px] sm:text-xs text-amber-200">AI-ГИД</span>
   </div>
   <div><strong className="block font-display text-sm text-amber-200">С тренером</strong><small className="text-[11px] text-muted-foreground">Разбор в бою</small></div>
 </button>
@@ -174,10 +174,10 @@ return (
 <article className="space-y-2">
 <div className="flex items-center justify-between"><h2 className="font-display text-sm">Рейтинги</h2><button type="button" onClick={() => setTab('profile')} className="text-xs text-muted-foreground">Посмотреть всё</button></div>
 <div className="grid grid-cols-4 gap-2">
-<button type="button" onClick={() => { setSelectedCategory('bullet'); onUpdateSettings({ timeControl: '1m', modeCategory: 'bullet' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Zap className="mb-1 size-5 text-rose-400" /><strong className="font-display text-sm">{ratings.bullet}</strong><small className="text-[10px] text-muted-foreground">Пуля</small></button>
-<button type="button" onClick={() => { setSelectedCategory('blitz'); onUpdateSettings({ timeControl: '3m', modeCategory: 'blitz' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Flame className="mb-1 size-5 text-amber-400" /><strong className="font-display text-sm">{ratings.blitz}</strong><small className="text-[10px] text-muted-foreground">Блиц</small></button>
-<button type="button" onClick={() => { setSelectedCategory('rapid'); onUpdateSettings({ timeControl: '10m', modeCategory: 'rapid' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Clock className="mb-1 size-5 text-emerald-400" /><strong className="font-display text-sm">{ratings.rapid}</strong><small className="text-[10px] text-muted-foreground">Рапид</small></button>
-<button type="button" onClick={() => { setSelectedCategory('chaos'); onUpdateSettings({ timeControl: 'none', modeCategory: 'chaos' }); setNewGameOpen(true) }} className="flex flex-col items-center rounded-2xl border-2 border-purple-500/70 bg-purple-500/10 p-2.5"><Crown className="mb-1 size-5 text-purple-400" /><strong className="font-display text-sm text-purple-200">{ratings.chaos}</strong><small className="text-[10px] text-purple-300">Хаос</small></button>
+<button type="button" onClick={() => { setSelectedCategory('bullet'); onUpdateSettings({ timeControl: '1m', modeCategory: 'bullet' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Zap className="mb-1 size-5 text-rose-400" /><strong className="font-display text-sm">{ratings.bullet}</strong><small className="text-[11px] sm:text-xs text-muted-foreground">Пуля</small></button>
+<button type="button" onClick={() => { setSelectedCategory('blitz'); onUpdateSettings({ timeControl: '3m', modeCategory: 'blitz' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Flame className="mb-1 size-5 text-amber-400" /><strong className="font-display text-sm">{ratings.blitz}</strong><small className="text-[11px] sm:text-xs text-muted-foreground">Блиц</small></button>
+<button type="button" onClick={() => { setSelectedCategory('rapid'); onUpdateSettings({ timeControl: '10m', modeCategory: 'rapid' }); setNewGameOpen(true) }} className="flex flex-col items-center cr-tile rounded-2xl p-2.5"><Clock className="mb-1 size-5 text-emerald-400" /><strong className="font-display text-sm">{ratings.rapid}</strong><small className="text-[11px] sm:text-xs text-muted-foreground">Рапид</small></button>
+<button type="button" onClick={() => { setSelectedCategory('chaos'); onUpdateSettings({ timeControl: 'none', modeCategory: 'chaos' }); setNewGameOpen(true) }} className="flex flex-col items-center rounded-2xl border-2 border-purple-500/70 bg-purple-500/10 p-2.5"><Crown className="mb-1 size-5 text-purple-400" /><strong className="font-display text-sm text-purple-200">{ratings.chaos}</strong><small className="text-[11px] sm:text-xs text-purple-300">Хаос</small></button>
 </div>
 </article>
 <article className="space-y-2">
@@ -195,7 +195,7 @@ return (
 )}
 {joinError && <p className="text-xs text-destructive">{joinError}</p>}
 </article>
-<Button onClick={() => setNewGameOpen(true)} size="lg" className="cr-btn-gold h-14 w-full rounded-2xl font-display text-xl tracking-wide uppercase">Играть</Button>
+<Button onClick={() => setNewGameOpen(true)} size="lg" className="cr-btn-gold h-16 sm:h-14 w-full rounded-2xl font-display text-xl tracking-wide uppercase">Играть</Button>
 </section>
 )}
 {tab === 'play' && newGameOpen && (
@@ -214,7 +214,7 @@ return (
 ))}
 </div>
 )}
-<Button onClick={onStartOnline} disabled={onlineSearching} size="lg" className="h-14 w-full rounded-2xl border-2 border-emerald-300/60 bg-emerald-500 font-display text-lg text-slate-950 shadow-[0_5px_0_#047857]">{onlineSearching ? 'Поиск соперника...' : 'Начать партию'}</Button>
+<Button onClick={onStartOnline} disabled={onlineSearching} size="lg" className="h-16 sm:h-14 w-full rounded-2xl border-2 border-emerald-300/60 bg-emerald-500 font-display text-lg text-slate-950 shadow-[0_5px_0_#047857]">{onlineSearching ? 'Поиск соперника...' : 'Начать партию'}</Button>
 <button type="button" onClick={() => setFriendChallengeOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left"><Users className="size-5 text-sky-400" /><strong className="text-sm">Играть с другом</strong></button>
 <button type="button" onClick={() => setTab('bots')} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left"><Bot className="size-5 text-amber-400" /><strong className="text-sm">Играть с ботами</strong></button>
 <button type="button" onClick={onStartCoach} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left"><Crown className="size-5 text-amber-300" /><strong className="text-sm">Играть с тренером</strong></button>
@@ -226,9 +226,9 @@ return (
 <div className="col-span-2 space-y-2 rounded-2xl border border-border bg-popover p-3">
 <span className="block font-display text-xs text-muted-foreground">Цвет создания комнаты</span>
 <div className="grid grid-cols-3 gap-2">
-<button type="button" onClick={() => setHostColorChoice('w')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'w' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚪ Белые</button>
-<button type="button" onClick={() => setHostColorChoice('random')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'random' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>🎲 Случайно</button>
-<button type="button" onClick={() => setHostColorChoice('b')} className={cn('rounded-xl border-2 py-1.5 font-display text-xs', hostColorChoice === 'b' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚫ Чёрные</button>
+<button type="button" onClick={() => setHostColorChoice('w')} className={cn('rounded-xl border-2 py-2.5 sm:py-2 font-display text-xs', hostColorChoice === 'w' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚪ Белые</button>
+<button type="button" onClick={() => setHostColorChoice('random')} className={cn('rounded-xl border-2 py-2.5 sm:py-2 font-display text-xs', hostColorChoice === 'random' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>🎲 Случайно</button>
+<button type="button" onClick={() => setHostColorChoice('b')} className={cn('rounded-xl border-2 py-2.5 sm:py-2 font-display text-xs', hostColorChoice === 'b' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-border bg-card')}>⚫ Чёрные</button>
 </div>
 <Button onClick={() => onHostRoom(hostColorChoice)} className="w-full flex items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 py-2.5 font-display text-xs text-emerald-300">
 <Swords className="size-4" />Создать комнату по коду
@@ -311,7 +311,7 @@ onStartBot(activeBot, botColorChoice);
 <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-popover/95 pb-[calc(var(--tg-bottom,0px)+env(safe-area-inset-bottom,0px))] lg:hidden">
 {nav.map((n) => {
 const active = tab === n.id || (n.id === 'more' && tab === 'profile')
-return <button key={n.id} type="button" onClick={() => { setNewGameOpen(false); setTab(n.id) }} className={cn('flex flex-1 flex-col items-center justify-center gap-1 py-2 font-display text-[11px]', active ? 'text-emerald-400' : 'text-muted-foreground')}><span className="relative">{n.icon}{n.id === 'friends' && incomingCount > 0 && <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[10px] font-bold text-white">{incomingCount}</span>}</span>{n.label}</button>
+return <button key={n.id} type="button" onClick={() => { setNewGameOpen(false); setTab(n.id) }} className={cn('flex flex-1 flex-col items-center justify-center gap-1 py-2 font-display text-[11px]', active ? 'text-emerald-400' : 'text-muted-foreground')}><span className="relative">{n.icon}{n.id === 'friends' && incomingCount > 0 && <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-rose-500 font-mono text-[11px] sm:text-xs font-bold text-white">{incomingCount}</span>}</span>{n.label}</button>
 })}
 </nav>
 </main>

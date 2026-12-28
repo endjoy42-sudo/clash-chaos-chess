@@ -221,3 +221,12 @@
   background-size: 300% 300%;
   animation: chromaShift 3s linear infinite;
 }
+
+/* Mobile APK native touch feel */
+html, body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, [role="button"], .chess-square {
+  touch-action: manipulation;
+}
