@@ -1,13 +1,8 @@
 /** @type {import('next').NextConfig} */
+const isCap = process.env.CAPACITOR_BUILD === 'true';
 const nextConfig = {
-  output: "export",
+  ...(isCap ? { output: 'export' } : {}),
   images: { unoptimized: true },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  images: {
-    unoptimized: true,
-  },
-}
-
-export default nextConfig
+  typescript: { ignoreBuildErrors: true },
+};
+export default nextConfig;
