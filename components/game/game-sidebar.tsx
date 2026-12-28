@@ -99,7 +99,7 @@ function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; c
       type="button"
       disabled={!canPlay && !isPending}
       onClick={onClick}
-      className="flex items-start gap-2 rounded-xl border-2 p-2 text-left transition active:scale-[0.98] disabled:opacity-45 border-border bg-popover hover:border-primary/65"
+      className="flex h-[68px] items-center gap-2 overflow-hidden rounded-xl border-2 px-2 py-1.5 text-left transition active:scale-[0.98] disabled:opacity-45 border-border bg-popover hover:border-primary/65"
     >
       <div className="h-10 w-10 shrink-0 rounded-lg border border-border bg-card flex items-center justify-center">
         <Emblem className="size-5 text-chaos" />
@@ -109,7 +109,7 @@ function CompactCardButton({ card, canPlay, isPending, onClick }: { card: any; c
           <strong className="font-display text-xs text-foreground leading-tight">{def?.name ?? cardId}</strong>
           <span className="shrink-0 rounded bg-chaos/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-chaos">{card.life}х</span>
         </div>
-        <p className="whitespace-normal leading-tight text-[10.5px] text-muted-foreground mt-0.5">
+        <p className="line-clamp-2 leading-tight text-[10px] text-muted-foreground mt-0.5">
           {def?.description ?? def?.summary ?? 'Нажми для выбора'}
         </p>
       </div>
@@ -134,7 +134,7 @@ export function HandPanel({ state, canPlay, dispatch, myColor, hideOpponentHand,
           {slots.map((card, i) => {
             if (!card) {
               return (
-                <div key={`empty-${i}`} className="flex h-11 items-center justify-center rounded-lg border border-dashed border-border bg-popover/40 text-[11px] text-muted-foreground">
+                <div key={`empty-${i}`} className="flex h-[68px] items-center justify-center rounded-lg border border-dashed border-border bg-popover/40 text-[11px] text-muted-foreground">
                   {state.chaosOpened ? 'Пусто' : 'Ждёт хаоса'}
                 </div>
               )

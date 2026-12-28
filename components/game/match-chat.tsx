@@ -66,6 +66,7 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [cancelHover, setCancelHover] = useState(false)
   const originRef = useRef<{ x: number; y: number } | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null)
   const hoveredRef = useRef<number | null>(null)
   const cancelRef = useRef(false)
 
@@ -78,8 +79,10 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
       hoveredRef.current = null; cancelRef.current = true; setHoveredIdx(null); setCancelHover(true); return
     }
     cancelRef.current = false; setCancelHover(false)
+    const ts = touchStartRef.current
+    if (ts && (Date.now() - ts.t < 150 || Math.hypot(clientX - ts.x, clientY - ts.y) < 32)) { hoveredRef.current = null; setHoveredIdx(null); return }
     const dx = clientX - orig.x, dy = clientY - orig.y
-    if (Math.hypot(dx, dy) < 28) { hoveredRef.current = null; setHoveredIdx(null); return }
+    if (Math.hypot(dx, dy) < 30) { hoveredRef.current = null; setHoveredIdx(null); return }
     const deg = (Math.atan2(dy, dx) * 180) / Math.PI
     let best = 0, minDiff = 999
     slots.forEach((p, i) => {
@@ -94,14 +97,14 @@ export function QuickPhraseWheel({ onSelect, phrases = DEFAULT_QUICK_PHRASES }: 
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId)
     const cx = Math.min(Math.max(e.clientX, 165), window.innerWidth - 155)
     const cy = Math.min(Math.max(e.clientY, 175), window.innerHeight - 155)
-    originRef.current = { x: cx, y: cy }; hoveredRef.current = null; cancelRef.current = false
+    originRef.current = { x: cx, y: cy }; touchStartRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }; hoveredRef.current = null; cancelRef.current = false
     setHoveredIdx(null); setCancelHover(false); setWheelPos({ x: cx, y: cy })
   }
 
   function handleUp() {
     if (!originRef.current) return
     const chosen = hoveredRef.current, canceled = cancelRef.current
-    originRef.current = null; hoveredRef.current = null; cancelRef.current = false
+    originRef.current = null; touchStartRef.current = null; hoveredRef.current = null; cancelRef.current = false
     setWheelPos(null); setHoveredIdx(null); setCancelHover(false)
     if (!canceled && chosen !== null) onSelect(slots[chosen].text)
   }
