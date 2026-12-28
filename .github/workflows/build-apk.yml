@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Generate Android icons and splash
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
+        run: node -e "const s=require('sharp'); (async()=>{await s('assets/icon.png').png().toFile('assets/i.png'); require('fs').renameSync('assets/i.png','assets/icon.png'); require('fs').copyFileSync('assets/icon.png','assets/splash.png');})()" && npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
       - name: Build static web bundle
         env:
           CAPACITOR_BUILD: "true"
