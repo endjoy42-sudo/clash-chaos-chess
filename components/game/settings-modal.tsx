@@ -16,6 +16,7 @@ const EXTRA_PHRASES = ['GGWP', 'Watch demo', ...DEF_SLOTS]
 export function SettingsModal({ open, onClose, settings, onChange, mode = 'visual' }: { open: boolean; onClose: () => void; settings: GameSettings; onChange: (patch: Partial<GameSettings>) => void; mode?: 'visual' | 'game' }) {
   const bgInputRef = useRef<HTMLInputElement>(null)
   const [showAllEffects, setShowAllEffects] = useState(false)
+  const [showAllBoards, setShowAllBoards] = useState(false)
   const [previewNewYear, setPreviewNewYear] = useState(false)
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [dragPhrase, setDragPhrase] = useState<string | null>(null)
@@ -44,7 +45,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
               <article className="space-y-2">
                 <strong className="block font-display text-sm">Тема шахматной доски</strong>
                 <ul className="grid grid-cols-2 gap-2">
-                  {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
+                  {(Object.keys(BOARD_THEMES) as BoardThemeId[]).slice(0, showAllBoards ? undefined : 4).map((id) => {
                     const t = BOARD_THEMES[id]
                     return <li key={id}><button type="button" onClick={() => onChange({ boardTheme: id })} className={cn('flex w-full items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition', settings.boardTheme === id ? 'border-primary bg-primary/15' : 'border-border bg-popover/60')}>{id === 'frozen' ? <img src="/boards/frozen.png" alt="Замёрзший лёд" className="size-7 shrink-0 rounded border border-sky-300/60 object-cover" /> : <span className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded border border-black/40"><span style={{ background: t.light }} /><span style={{ background: t.dark }} /><span style={{ background: t.dark }} /><span style={{ background: t.light }} /></span>}<span className="font-semibold text-foreground">{t.name}</span></button></li>
                   })}

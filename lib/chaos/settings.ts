@@ -1,4 +1,4 @@
-export type BoardThemeId = 'royal' | 'classic' | 'bone' | 'lava'
+export type BoardThemeId = 'royal' | 'classic' | 'bone' | 'lava' | 'frozen'
 export type ArenaBgId = 'default' | 'castle' | 'elixir' | 'legendary' | 'custom'
 export type TimeControlId = 'none' | '1m' | '3m' | '10m'
 export type SoundThemeId = 'arena' | 'classic' | 'arcade'
@@ -21,6 +21,7 @@ export interface GameSettings {
   modeCategory: 'chaos' | 'bullet' | 'blitz' | 'rapid'
   soundTheme: SoundThemeId
   quickPhrases?: string[]
+  pieceSkin?: 'classic' | 'newyear'
 }
 
 export const BOARD_THEMES: Record<BoardThemeId, { name: string; light: string; dark: string }> = {
@@ -28,6 +29,7 @@ export const BOARD_THEMES: Record<BoardThemeId, { name: string; light: string; d
   classic: { name: 'Классика Chess.com', light: '#eeeed2', dark: '#769656' },
   bone: { name: 'Костяная Яма', light: '#e6dcc8', dark: '#8c6d53' },
   lava: { name: 'Пекка Плейхаус', light: '#f3d5c8', dark: '#993b3b' },
+  frozen: { name: 'Замёрзший лёд', light: '#e8f4fc', dark: '#5b92b8' },
 }
 
 export const ARENA_BACKGROUNDS: Record<ArenaBgId, { name: string; style: string }> = {

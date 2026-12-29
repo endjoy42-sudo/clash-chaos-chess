@@ -523,7 +523,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               onClick={() => handleClick(sq)}
               className={cn(
                 'relative aspect-square outline-none focus-visible:z-10 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring',
-                light ? 'bg-board-light' : 'bg-board-dark',
+                !isFrozen && (light ? 'bg-board-light' : 'bg-board-dark'),
                 (movesFrom.has(sq) || isTarget || isDest || (canPremove && piece?.color === myColor)) && 'cursor-pointer',
               )}
             >
@@ -555,7 +555,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                 </span>
               )}
 
-              {col === 0 && (
+              {!isFrozen && col === 0 && (
                 <span
                   aria-hidden
                   className={cn('absolute left-0.5 top-0 text-[10px] font-bold sm:text-xs', light ? 'text-board-dark' : 'text-board-light')}
@@ -563,7 +563,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                   {rankOf(sq) + 1}
                 </span>
               )}
-              {row === 7 && (
+              {!isFrozen && row === 7 && (
                 <span
                   aria-hidden
                   className={cn('absolute bottom-0 right-1 text-[10px] font-bold sm:text-xs', light ? 'text-board-dark' : 'text-board-light')}
