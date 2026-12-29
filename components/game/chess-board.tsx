@@ -484,8 +484,9 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const rect = boardRef.current?.getBoundingClientRect()
   const sqSize = rect ? rect.width / 8 : 0
 
+  const isFrozen = boardTheme === 'frozen';
   return (
-    <div className="relative w-full select-none">
+    <div className={cn("relative mx-auto aspect-square w-full select-none", isFrozen && "bg-cover bg-center sm:rounded-2xl overflow-hidden shadow-[0_10px_28px_rgb(0_0_0/0.45)]")} style={isFrozen ? { backgroundImage: "url(/boards/frozen.png)" } : undefined}>
       <div
         ref={boardRef}
         role="grid"
