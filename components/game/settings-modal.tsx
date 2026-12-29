@@ -93,7 +93,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
                     className={cn('flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition select-none', settings.pieceSkin === 'newyear' ? 'border-sky-400 bg-sky-500/20 text-sky-100' : 'border-border bg-popover/60')}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/50 bg-[#12263a]">
-                      <img src="/skins/newyear/wP.svg?v=10" alt="Новогодние" className="size-8 object-contain" />
+                      <img src="/skins/newyear/wP.svg?v=11" alt="Новогодние" className="size-8 object-contain" />
                     </span>
                     <span className="min-w-0">
                       <strong className="block font-display text-xs text-foreground">Новогодние</strong>
