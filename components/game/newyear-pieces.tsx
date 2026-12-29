@@ -10,18 +10,18 @@ export function NewYearPreviewModal({ open, onClose }: { open: boolean; onClose:
           <strong className="font-display text-sm text-sky-200">❄️ Новогодний набор фигур</strong>
           <button type="button" onClick={onClose} className="rounded-lg bg-slate-800 px-2.5 py-1 font-display text-xs text-slate-300">✕</button>
         </div>
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sky-400/50 bg-cover bg-center shadow-inner" style={{ backgroundImage: 'url(/boards/frozen.png?v=4)' }}>
-          <div className="absolute inset-[6.4%] grid grid-cols-8 grid-rows-8">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sky-400/50 bg-cover bg-center shadow-inner" style={{ backgroundImage: 'url(/boards/frozen.png?v=5)' }}>
+          <div className="absolute inset-[3.6%] grid grid-cols-8 grid-rows-8">
             {Array.from({ length: 64 }, (_, idx) => {
               const r = Math.floor(idx / 8), c = idx % 8
               let src: string | null = null
-              if (r === 0) src = `/skins/newyear/b${backRow[c]}.png?v=4`
-              else if (r === 1) src = '/skins/newyear/bp.png?v=4'
-              else if (r === 6) src = '/skins/newyear/wp.png?v=4'
-              else if (r === 7) src = `/skins/newyear/w${backRow[c]}.png?v=4`
+              if (r === 0) src = `/skins/newyear/b${backRow[c]}.png?v=5`
+              else if (r === 1) src = '/skins/newyear/bp.png?v=5'
+              else if (r === 6) src = '/skins/newyear/wp.png?v=5'
+              else if (r === 7) src = `/skins/newyear/w${backRow[c]}.png?v=5`
               return (
                 <div key={idx} className="flex items-center justify-center">
-                  {src && <img src={src} alt="" className="size-[92%] object-contain drop-shadow" />}
+                  {src && <img src={src} alt="" className="size-[98%] object-contain drop-shadow" />}
                 </div>
               )
             })}
