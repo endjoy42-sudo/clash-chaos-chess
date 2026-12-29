@@ -486,13 +486,13 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const rect = boardRef.current?.getBoundingClientRect()
   const sqSize = rect ? rect.width / 8 : 0
   return (
-    <div className={cn("relative mx-auto aspect-square w-full select-none", isFrozen && "bg-cover bg-center rounded-none sm:rounded-2xl overflow-hidden shadow-[0_10px_28px_rgb(0_0_0/0.45)]")} style={isFrozen ? { backgroundImage: "url(/boards/frozen.png)", backgroundSize: "106.42%", backgroundPosition: "center" } : undefined}>
+    <div className={cn("relative mx-auto aspect-square w-full select-none", isFrozen && "bg-cover bg-center rounded-none sm:rounded-2xl overflow-hidden shadow-[0_10px_28px_rgb(0_0_0/0.45)]")} style={isFrozen ? { backgroundImage: "url(/boards/frozen.png)", backgroundSize: "100% 100%", backgroundPosition: "center" } : undefined}>
       <div
         ref={boardRef}
         role="grid"
         aria-label="Шахматная доска"
         onContextMenu={(e) => e.preventDefault()}
-        style={{ transform: "translateZ(0)", willChange: "transform" }} className={cn("grid touch-none grid-cols-8 overflow-hidden", isFrozen ? "absolute inset-[3.6%] rounded-none" : "relative aspect-square w-full rounded-md shadow-[0_6px_0_rgb(0_0_0/0.35)]")}
+        style={{ transform: "translateZ(0)", willChange: "transform" }} className={cn("grid touch-none grid-cols-8 overflow-hidden", isFrozen ? "absolute inset-[6.4%] rounded-none" : "relative aspect-square w-full rounded-md shadow-[0_6px_0_rgb(0_0_0/0.35)]")}
       >
         {order.map((sq, idx) => {
           const piece = state.board[sq]
@@ -628,7 +628,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                     }}
                     className="size-16 rounded-lg bg-board-light p-1 shadow-[0_3px_0_rgb(0_0_0/0.35)] transition hover:-translate-y-0.5 hover:bg-primary/80"
                   >
-                    <img src={(pieceSkin === 'newyear' ? `/skins/newyear/${state.turn}${t}.png?v=5` : pieceSrc({ color: state.turn, type: t })) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
+                    <img src={(pieceSkin === 'newyear' ? `/skins/newyear/${state.turn}${(t).toUpperCase()}.svg?v=6` : pieceSrc({ color: state.turn, type: t })) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
                   </button>
                 ))}
               </div>
@@ -669,8 +669,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               height: sqSize * 1.12,
               opacity: Math.max(0.05, opacity),
               background: bgGrad,
-              maskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=5` : pieceSrc(activeDragPiece))})`,
-              WebkitMaskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=5` : pieceSrc(activeDragPiece))})`,
+              maskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${(activeDragPiece.type).toUpperCase()}.svg?v=6` : pieceSrc(activeDragPiece))})`,
+              WebkitMaskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${(activeDragPiece.type).toUpperCase()}.svg?v=6` : pieceSrc(activeDragPiece))})`,
               maskSize: 'contain',
               WebkitMaskSize: 'contain',
               maskRepeat: 'no-repeat',
@@ -722,7 +722,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
             </div>
           )}
           <img
-            src={(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=5` : pieceSrc(activeDragPiece)) || '/placeholder.svg'}
+            src={(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${(activeDragPiece.type).toUpperCase()}.svg?v=6` : pieceSrc(activeDragPiece)) || '/placeholder.svg'}
             alt=""
             aria-hidden
             draggable={false}
@@ -796,12 +796,12 @@ function PieceView({ piece, skin = 'classic',
     <>
       {auraClass && <span aria-hidden className={cn('pointer-events-none absolute z-[5] animate-pulse', auraClass)} />}
       <img
-        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png?v=5` : pieceSrc(piece))}
+        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${(piece.type).toUpperCase()}.svg?v=6` : pieceSrc(piece))}
         alt=""
         draggable={false}
         key={glide?.key}
         className={cn(
-          cn('pointer-events-none absolute z-10 transition-opacity', skin === 'newyear' ? 'inset-[1%] size-[98%]' : 'inset-[4%] size-[92%]'),
+          'pointer-events-none absolute inset-[4%] z-10 size-[92%] transition-opacity',
           glide && 'animate-piece-glide',
           invisible && 'opacity-45',
           ghost && 'opacity-25',
