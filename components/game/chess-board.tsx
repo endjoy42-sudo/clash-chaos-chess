@@ -1,4 +1,3 @@
-import { NewYearPieceSvg } from './newyear-pieces'
 'use client'
 import { EmperorHalo } from './emperor-halo'
 
@@ -47,6 +46,8 @@ const PROMO: PieceType[] = ['q', 'r', 'b', 'n']
 export const pieceSrc = (p: Pick<Piece, 'color' | 'type'>) => `/pieces/${p.color}${p.type.toUpperCase()}.svg`
 
 export const ChessBoard = memo(function ChessBoard({
+  boardTheme = 'classic',
+  pieceSkin = 'classic',
   state,
   moves,
   cardTargets,
@@ -627,7 +628,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                     }}
                     className="size-16 rounded-lg bg-board-light p-1 shadow-[0_3px_0_rgb(0_0_0/0.35)] transition hover:-translate-y-0.5 hover:bg-primary/80"
                   >
-                    <img src={(pieceSkin === 'newyear' ? `/skins/newyear/${state.turn}${t}.png?v=3` : pieceSrc({ color: state.turn, type: t })) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
+                    <img src={(pieceSkin === 'newyear' ? `/skins/newyear/${state.turn}${t}.png?v=4` : pieceSrc({ color: state.turn, type: t })) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
                   </button>
                 ))}
               </div>
@@ -668,8 +669,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               height: sqSize * 1.12,
               opacity: Math.max(0.05, opacity),
               background: bgGrad,
-              maskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=3` : pieceSrc(activeDragPiece))})`,
-              WebkitMaskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=3` : pieceSrc(activeDragPiece))})`,
+              maskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=4` : pieceSrc(activeDragPiece))})`,
+              WebkitMaskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=4` : pieceSrc(activeDragPiece))})`,
               maskSize: 'contain',
               WebkitMaskSize: 'contain',
               maskRepeat: 'no-repeat',
@@ -721,7 +722,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
             </div>
           )}
           <img
-            src={(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=3` : pieceSrc(activeDragPiece)) || '/placeholder.svg'}
+            src={(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png?v=4` : pieceSrc(activeDragPiece)) || '/placeholder.svg'}
             alt=""
             aria-hidden
             draggable={false}
@@ -795,7 +796,7 @@ function PieceView({ piece, skin = 'classic',
     <>
       {auraClass && <span aria-hidden className={cn('pointer-events-none absolute z-[5] animate-pulse', auraClass)} />}
       <img
-        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png?v=3` : pieceSrc(piece))}
+        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png?v=4` : pieceSrc(piece))}
         alt=""
         draggable={false}
         key={glide?.key}
