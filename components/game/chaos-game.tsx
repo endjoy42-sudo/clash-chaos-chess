@@ -428,7 +428,7 @@ canPremove={settings.premoves && (mode === 'bot' || mode === 'online' || mode ==
 myColor={myColor}
 autoQueen={settings.autoQueen}
 premove={premove}
-onPremoveChange={setPremove} moves={moves} cardTargets={prompt && !locked ? prompt.targets : null} cardSelection={state.pending?.selection.length ? state.pending.selection : coachHintSquares} checkSq={checkSq} flipped={flipped}
+onPremoveChange={setPremove} moves={moves} cardTargets={prompt && !locked ? prompt.targets : null} cardSelection={state.pending?.selection.length ? state.pending.selection : coachHintSquares} checkSq={checkSq} flipped={flipped} boardTheme={settings.boardTheme} pieceSkin={settings.pieceSkin ?? 'classic'}
 onMove={(m) => { if (reviewPly !== null) { setReviewPly(null); return; } handleBoardMove(m); }}
 onCardTarget={(sq) => {
 sound.playCardSelect()

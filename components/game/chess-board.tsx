@@ -1,3 +1,4 @@
+import { NewYearPieceSvg } from './newyear-pieces'
 'use client'
 import { EmperorHalo } from './emperor-halo'
 

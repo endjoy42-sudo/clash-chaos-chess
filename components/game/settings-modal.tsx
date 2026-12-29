@@ -1,4 +1,5 @@
 'use client'
+import { NewYearPieceSvg, NewYearPreviewModal } from './newyear-pieces'
 import { ChatWheelEditor } from './chat-wheel-editor'
 import { ImagePlus, Palette, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -15,6 +16,8 @@ const EXTRA_PHRASES = ['GGWP', 'Watch demo', ...DEF_SLOTS]
 export function SettingsModal({ open, onClose, settings, onChange, mode = 'visual' }: { open: boolean; onClose: () => void; settings: GameSettings; onChange: (patch: Partial<GameSettings>) => void; mode?: 'visual' | 'game' }) {
   const bgInputRef = useRef<HTMLInputElement>(null)
   const [showAllEffects, setShowAllEffects] = useState(false)
+  const [previewNewYear, setPreviewNewYear] = useState(false)
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [dragPhrase, setDragPhrase] = useState<string | null>(null)
   const [dragFromSlot, setDragFromSlot] = useState<number | null>(null)
 
@@ -28,6 +31,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
   }
 
   return (
+    <>
     <section className="fixed inset-0 z-50 flex items-center justify-center bg-popover/90 p-3 tma-safe-top tma-safe-bottom backdrop-blur-xs">
       <article className="flex max-h-[88dvh] w-full max-w-lg flex-col rounded-2xl border-2 border-primary bg-card p-4 shadow-2xl">
         <header className="flex items-center justify-between border-b border-border pb-3">
@@ -42,9 +46,59 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
                 <ul className="grid grid-cols-2 gap-2">
                   {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
                     const t = BOARD_THEMES[id]
-                    return <li key={id}><button type="button" onClick={() => onChange({ boardTheme: id })} className={cn('flex w-full items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition', settings.boardTheme === id ? 'border-primary bg-primary/15' : 'border-border bg-popover/60')}><span className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded border border-black/40"><span style={{ background: t.light }} /><span style={{ background: t.dark }} /><span style={{ background: t.dark }} /><span style={{ background: t.light }} /></span><span className="font-semibold text-foreground">{t.name}</span></button></li>
+                    return <li key={id}><button type="button" onClick={() => onChange({ boardTheme: id })} className={cn('flex w-full items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition', settings.boardTheme === id ? 'border-primary bg-primary/15' : 'border-border bg-popover/60')}>{id === 'frozen' ? <img src="/boards/frozen.png" alt="Замёрзший лёд" className="size-7 shrink-0 rounded border border-sky-300/60 object-cover" /> : <span className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded border border-black/40"><span style={{ background: t.light }} /><span style={{ background: t.dark }} /><span style={{ background: t.dark }} /><span style={{ background: t.light }} /></span>}<span className="font-semibold text-foreground">{t.name}</span></button></li>
                   })}
                 </ul>
+              </article>
+
+              <article className="space-y-2 border-t border-border pt-3">
+                <div className="flex items-center justify-between">
+                  <strong className="block font-display text-sm">Скины на шахматы</strong>
+                  <span className="text-[10px] text-muted-foreground">Зажми скин для предпросмотра</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChange({ pieceSkin: 'classic' })}
+                    className={cn('flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition', (settings.pieceSkin ?? 'classic') === 'classic' ? 'border-primary bg-primary/15' : 'border-border bg-popover/60')}
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-slate-900 text-xl">♟️</span>
+                    <span className="min-w-0">
+                      <strong className="block font-display text-xs text-foreground">Классические</strong>
+                      <small className="text-[10px] text-muted-foreground">Стандартный набор</small>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onContextMenu={(e) => e.preventDefault()}
+                    onPointerDown={() => {
+                      holdTimerRef.current = setTimeout(() => {
+                        setPreviewNewYear(true)
+                        holdTimerRef.current = null
+                      }, 340)
+                    }}
+                    onPointerUp={() => {
+                      if (holdTimerRef.current) {
+                        clearTimeout(holdTimerRef.current)
+                        holdTimerRef.current = null
+                        onChange({ pieceSkin: 'newyear' })
+                      }
+                    }}
+                    onPointerLeave={() => {
+                      if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null }
+                    }}
+                    className={cn('flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition select-none', settings.pieceSkin === 'newyear' ? 'border-sky-400 bg-sky-500/20 text-sky-100' : 'border-border bg-popover/60')}
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/50 bg-[#12263a]">
+                      <svg viewBox="0 0 45 45" className="size-8"><NewYearPieceSvg type="p" color="w" /></svg>
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block font-display text-xs text-foreground">Новогодние</strong>
+                      <small className="text-[10px] text-sky-300">Зажми — обзор доски</small>
+                    </span>
+                  </button>
+                </div>
               </article>
               <article className="space-y-2">
                 <div className="flex items-center justify-between"><strong className="font-display text-sm">Фон приложения и арены</strong><input ref={bgInputRef} type="file" accept="image/*" onChange={handleCustomBg} className="hidden" /><Button size="sm" variant="outline" className="h-7 border-primary/60 text-[11px]" onClick={() => bgInputRef.current?.click()}><ImagePlus className="size-3.5 text-primary" />Свой фон</Button></div>
@@ -106,5 +160,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
         <footer className="mt-3 flex justify-end border-t border-border pt-3"><Button onClick={onClose} className="font-display">Готово</Button></footer>
       </article>
     </section>
+      <NewYearPreviewModal open={previewNewYear} onClose={() => setPreviewNewYear(false)} />
+    </>
   )
 }
