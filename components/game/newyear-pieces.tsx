@@ -11,7 +11,7 @@ export function NewYearPreviewModal({ open, onClose }: { open: boolean; onClose:
           <button type="button" onClick={onClose} className="rounded-lg bg-slate-800 px-2.5 py-1 font-display text-xs text-slate-300">✕</button>
         </div>
         <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sky-400/50 bg-cover bg-center shadow-inner" style={{ backgroundImage: 'url(/boards/frozen.png)' }}>
-          <div className="absolute inset-[7.4%] grid grid-cols-8 grid-rows-8">
+          <div className="absolute inset-[6.4%] grid grid-cols-8 grid-rows-8">
             {Array.from({ length: 64 }, (_, idx) => {
               const r = Math.floor(idx / 8), c = idx % 8
               let src: string | null = null

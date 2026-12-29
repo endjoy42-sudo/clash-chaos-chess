@@ -69,6 +69,7 @@ autoQueen = false,
   const [selected, setSelected] = useState<number | null>(null)
   const [preSel, setPreSel] = useState<number | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
+  const isFrozen = boardTheme === 'frozen';
   const [promo, setPromo] = useState<{ from: number; to: number } | null>(null)
   const [arrows, setArrows] = useState<BoardArrow[]>([])
   const [highlights, setHighlights] = useState<Map<number, string>>(new Map())
@@ -483,10 +484,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
   const dragPiece = drag?.moved ? state.board[drag.sq] : null
   const rect = boardRef.current?.getBoundingClientRect()
   const sqSize = rect ? rect.width / 8 : 0
-
-  const isFrozen = boardTheme === 'frozen';
   return (
-    <div className={cn("relative mx-auto aspect-square w-full select-none", isFrozen && "bg-cover bg-center sm:rounded-2xl overflow-hidden shadow-[0_10px_28px_rgb(0_0_0/0.45)]")} style={isFrozen ? { backgroundImage: "url(/boards/frozen.png)" } : undefined}>
+    <div className={cn("relative mx-auto aspect-square w-full select-none", isFrozen && "bg-cover bg-center rounded-none sm:rounded-2xl overflow-hidden shadow-[0_10px_28px_rgb(0_0_0/0.45)]")} style={isFrozen ? { backgroundImage: "url(/boards/frozen.png)" } : undefined}>
       <div
         ref={boardRef}
         role="grid"
