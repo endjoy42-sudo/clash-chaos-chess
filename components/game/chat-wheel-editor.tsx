@@ -20,6 +20,7 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
 
   const wheelRef = useRef<HTMLDivElement>(null)
   const poolRef = useRef<HTMLDivElement>(null)
+  const ghostRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragItem | null>(null)
   const hoverSlotRef = useRef<number | null>(null)
   const hoverPoolRef = useRef(false)
@@ -29,9 +30,8 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
   useEffect(() => {
     if (!drag) return
     const onMove = (x: number, y: number) => {
-      if (dragRef.current) {
-        dragRef.current = { ...dragRef.current, x, y }
-        setDrag(dragRef.current)
+      if (ghostRef.current) {
+        ghostRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
       }
       const wRect = wheelRef.current?.getBoundingClientRect()
       if (wRect) {
@@ -46,15 +46,15 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
             if (d > 180) d = 360 - d
             if (d < minDiff) { minDiff = d; best = i }
           })
-          hoverSlotRef.current = best; setHoverSlot(best)
-          hoverPoolRef.current = false; setHoverPool(false)
+          if (hoverSlotRef.current !== best) { hoverSlotRef.current = best; setHoverSlot(best) }
+          if (hoverPoolRef.current) { hoverPoolRef.current = false; setHoverPool(false) }
           return
         }
       }
-      hoverSlotRef.current = null; setHoverSlot(null)
+      if (hoverSlotRef.current !== null) { hoverSlotRef.current = null; setHoverSlot(null) }
       const pRect = poolRef.current?.getBoundingClientRect()
       const inPool = Boolean(pRect && x >= pRect.left - 12 && x <= pRect.right + 12 && y >= pRect.top - 12 && y <= pRect.bottom + 12)
-      hoverPoolRef.current = inPool; setHoverPool(inPool)
+      if (hoverPoolRef.current !== inPool) { hoverPoolRef.current = inPool; setHoverPool(inPool) }
     }
     const onUp = () => {
       const d = dragRef.current, targetSlot = hoverSlotRef.current, toPool = hoverPoolRef.current
@@ -65,7 +65,7 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
           next[targetSlot] = d.text
           onChange(next)
           setPopSlot(targetSlot)
-          setTimeout(() => setPopSlot(null), 400)
+          setTimeout(() => setPopSlot(null), 320)
         } else if (toPool && d.fromSlot !== null) {
           next[d.fromSlot] = ''
           onChange(next)
@@ -121,7 +121,7 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
               onPointerDown={(e) => { if (val && e.pointerType === 'mouse') startLift(e.clientX, e.clientY, val, i) }}
               style={{ left: 128 + Math.cos(r) * 80, top: 128 + Math.sin(r) * 80, transform: 'translate(-50%, -50%)' }}
               className={cn(
-                'absolute w-20 touch-none rounded-lg px-1 py-1 text-center font-display text-[10.5px] leading-tight transition-all duration-200',
+                'absolute w-22 touch-none rounded-lg px-1 py-1 text-center font-display text-[10.5px] leading-tight transition-colors duration-150',
                 popSlot === i && 'animate-chaos-pop text-amber-300',
                 hoverSlot === i ? 'text-amber-200' : val ? 'cursor-grab text-slate-100' : 'border border-dashed border-amber-400/40 text-amber-400/50',
                 isLifted && 'opacity-25',
@@ -164,8 +164,9 @@ export function ChatWheelEditor({ slots, onChange }: { slots: string[]; onChange
 
       {drag && (
         <div
-          style={{ left: drag.x, top: drag.y, transform: 'translate(-50%, -50%)' }}
-          className="pointer-events-none fixed z-[100] rounded-xl border-2 border-amber-400 bg-slate-900/95 px-3 py-1.5 font-display text-xs text-amber-200 shadow-lg"
+          ref={ghostRef}
+          style={{ left: 0, top: 0, transform: `translate3d(${drag.x}px, ${drag.y}px, 0) translate(-50%, -50%)`, willChange: 'transform' }}
+          className="pointer-events-none fixed z-[100] w-24 rounded-xl border-2 border-amber-400 bg-slate-900/95 px-1.5 py-1 text-center font-display text-[10.5px] leading-tight text-amber-200 shadow-lg"
         >
           {drag.text}
         </div>
