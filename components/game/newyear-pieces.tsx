@@ -15,10 +15,10 @@ export function NewYearPreviewModal({ open, onClose }: { open: boolean; onClose:
             {Array.from({ length: 64 }, (_, idx) => {
               const r = Math.floor(idx / 8), c = idx % 8
               let src: string | null = null
-              if (r === 0) src = `/skins/newyear/b${backRow[c].toUpperCase()}.svg?v=7`
-              else if (r === 1) src = '/skins/newyear/bP.svg?v=7'
-              else if (r === 6) src = '/skins/newyear/wP.svg?v=7'
-              else if (r === 7) src = `/skins/newyear/w${backRow[c].toUpperCase()}.svg?v=7`
+              if (r === 0) src = `/skins/newyear/b${backRow[c].toUpperCase()}.svg?v=8`
+              else if (r === 1) src = '/skins/newyear/bP.svg?v=8'
+              else if (r === 6) src = '/skins/newyear/wP.svg?v=8'
+              else if (r === 7) src = `/skins/newyear/w${backRow[c].toUpperCase()}.svg?v=8`
               return (
                 <div key={idx} className="flex items-center justify-center">
                   {src && <img src={src} alt="" className="size-[92%] object-contain drop-shadow" />}
