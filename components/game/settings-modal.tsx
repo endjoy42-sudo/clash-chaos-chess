@@ -50,6 +50,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
                     return <li key={id}><button type="button" onClick={() => onChange({ boardTheme: id })} className={cn('flex w-full items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition', settings.boardTheme === id ? 'border-primary bg-primary/15' : 'border-border bg-popover/60')}>{id === 'frozen' ? <img src="/boards/frozen.png" alt="Замёрзший лёд" className="size-7 shrink-0 rounded border border-sky-300/60 object-cover" /> : <span className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded border border-black/40"><span style={{ background: t.light }} /><span style={{ background: t.dark }} /><span style={{ background: t.dark }} /><span style={{ background: t.light }} /></span>}<span className="font-semibold text-foreground">{t.name}</span></button></li>
                   })}
                 </ul>
+                <button type="button" onClick={() => setShowAllBoards((v) => !v)} className="w-full rounded-xl border border-amber-400/50 bg-popover/90 py-1.5 font-display text-xs text-amber-300">{showAllBoards ? 'Свернуть доски ▲' : 'Все доски ▼'}</button>
               </article>
 
               <article className="space-y-2 border-t border-border pt-3">

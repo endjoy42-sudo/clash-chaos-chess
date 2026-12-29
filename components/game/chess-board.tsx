@@ -796,7 +796,7 @@ function PieceView({
     <>
       {auraClass && <span aria-hidden className={cn('pointer-events-none absolute z-[5] animate-pulse', auraClass)} />}
       <img
-        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png` : pieceSrc(piece))}
+        src={pieceSrc(piece)}
         alt=""
         draggable={false}
         key={glide?.key}
