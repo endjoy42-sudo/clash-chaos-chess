@@ -745,8 +745,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
 
 })
 
-function PieceView({
-  piece,
+function PieceView({ piece, skin = 'classic',
   halfMove,
   buffed,
   onPuddle,
@@ -796,7 +795,7 @@ function PieceView({
     <>
       {auraClass && <span aria-hidden className={cn('pointer-events-none absolute z-[5] animate-pulse', auraClass)} />}
       <img
-        src={pieceSrc(piece)}
+        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png` : pieceSrc(piece))}
         alt=""
         draggable={false}
         key={glide?.key}
