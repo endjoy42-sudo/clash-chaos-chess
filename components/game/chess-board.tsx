@@ -580,6 +580,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                 >
                   <PieceView
                     piece={piece}
+                    skin={pieceSkin}
                     halfMove={h}
                     buffed={piece.id === buffedId}
                     onPuddle={!!puddle}
@@ -626,7 +627,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
                     }}
                     className="size-16 rounded-lg bg-board-light p-1 shadow-[0_3px_0_rgb(0_0_0/0.35)] transition hover:-translate-y-0.5 hover:bg-primary/80"
                   >
-                    <img src={pieceSrc({ color: state.turn, type: t }) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
+                    <img src={(pieceSkin === 'newyear' ? `/skins/newyear/${state.turn}${t}.png` : pieceSrc({ color: state.turn, type: t })) || '/placeholder.svg'} alt="" className="size-full" draggable={false} />
                   </button>
                 ))}
               </div>
@@ -667,8 +668,8 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
               height: sqSize * 1.12,
               opacity: Math.max(0.05, opacity),
               background: bgGrad,
-              maskImage: `url(${pieceSrc(activeDragPiece)})`,
-              WebkitMaskImage: `url(${pieceSrc(activeDragPiece)})`,
+              maskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png` : pieceSrc(activeDragPiece))})`,
+              WebkitMaskImage: `url(${(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png` : pieceSrc(activeDragPiece))})`,
               maskSize: 'contain',
               WebkitMaskSize: 'contain',
               maskRepeat: 'no-repeat',
@@ -720,7 +721,7 @@ onMove(cands.find((m) => m.promotion === 'q') ?? cands[0])
             </div>
           )}
           <img
-            src={pieceSrc(activeDragPiece) || '/placeholder.svg'}
+            src={(pieceSkin === 'newyear' ? `/skins/newyear/${activeDragPiece.color}${activeDragPiece.type}.png` : pieceSrc(activeDragPiece)) || '/placeholder.svg'}
             alt=""
             aria-hidden
             draggable={false}
@@ -795,7 +796,7 @@ function PieceView({
     <>
       {auraClass && <span aria-hidden className={cn('pointer-events-none absolute z-[5] animate-pulse', auraClass)} />}
       <img
-        src={pieceSrc(piece)}
+        src={(skin === 'newyear' ? `/skins/newyear/${piece.color}${piece.type}.png` : pieceSrc(piece))}
         alt=""
         draggable={false}
         key={glide?.key}

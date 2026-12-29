@@ -1,5 +1,5 @@
 'use client'
-import { NewYearPieceSvg, NewYearPreviewModal } from './newyear-pieces'
+import { NewYearPreviewModal } from './newyear-pieces'
 import { ChatWheelEditor } from './chat-wheel-editor'
 import { ImagePlus, Palette, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -92,7 +92,7 @@ export function SettingsModal({ open, onClose, settings, onChange, mode = 'visua
                     className={cn('flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition select-none', settings.pieceSkin === 'newyear' ? 'border-sky-400 bg-sky-500/20 text-sky-100' : 'border-border bg-popover/60')}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/50 bg-[#12263a]">
-                      <svg viewBox="0 0 45 45" className="size-8"><NewYearPieceSvg type="p" color="w" /></svg>
+                      <img src="/skins/newyear/wp.png" alt="Новогодние" className="size-8 object-contain" />
                     </span>
                     <span className="min-w-0">
                       <strong className="block font-display text-xs text-foreground">Новогодние</strong>
